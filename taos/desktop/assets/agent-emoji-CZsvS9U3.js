@@ -1,0 +1,1 @@
+var e={openclaw:`🤖`,smolagents:`🧪`,generic:`🤖`,pocketflow:`🔗`,langroid:`🌳`,"openai-agents-sdk":`💬`,agent_zero:`🧠`,hermes:`📮`,ironclaw:`🧲`,microclaw:`🦠`,moltis:`🧬`,nanoclaw:`✨`,nullclaw:`⚫`,picoclaw:`🔹`,shibaclaw:`🐶`,zeroclaw:`🌀`},t=`🤖`;function n(n,r){return(n??``).trim()||(r?e[r]??t:t)}export{n as t};

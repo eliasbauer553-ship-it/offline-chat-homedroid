@@ -1,0 +1,70 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Zeichenbrett</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14161c;color:#e8eaf0;font:15px -apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:flex;flex-direction:column}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#1c1f29;border-bottom:1px solid #2c3040}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;padding:0;box-shadow:0 0 0 1px #3a3f55}.sw.on{border-color:#fff}
+.bar button,.bar select{padding:8px 12px;border-radius:10px;border:1px solid #2c3040;background:#262a38;color:#e8eaf0;font:600 14px inherit;font-family:inherit}.bar button.on{background:#667eea;border-color:#667eea}.bar button:disabled{opacity:.4}
+.bar input[type=range]{width:110px}.sp{flex:1}
+.stage{flex:1;min-height:0;display:grid;place-items:center;padding:8px;background:#0e1015}
+.paper{position:relative;box-shadow:0 4px 30px #0008;touch-action:none;max-width:100%;max-height:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.paper.white{background:#fff}.paper.dark{background:#1d2030}.paper.grid{background:#fff;background-image:linear-gradient(#d6dbe8 1px,transparent 1px),linear-gradient(90deg,#d6dbe8 1px,transparent 1px);background-size:5% 8%}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#35c27a;color:#05200f;padding:10px 16px;border-radius:12px;font-weight:700;display:none}
+</style></head><body>
+<div class="bar">
+<span id="cols"></span>
+<button id="pen" class="on">Stift</button><button id="er">Radierer</button>
+<input id="sz" type="range" min="2" max="40" value="6" aria-label="Strichstärke">
+<button id="undo">Zurück</button><button id="redo">Vor</button><button id="clr">Leeren</button>
+<select id="bg"><option value="white">Weiß</option><option value="grid">Kariert</option><option value="dark">Dunkel</option></select>
+<span class="sp"></span><button id="save">Als Bild speichern</button>
+</div>
+<div class="stage" id="stage"><div class="paper white" id="paper"><canvas id="cv" width="1600" height="1000"></canvas></div></div>
+<div class="toast" id="toast"></div>
+<script src="taos-app-sdk.js"></script>
+<script>
+(function(){
+var W=1600,H=1000,cv=document.getElementById('cv'),cx=cv.getContext('2d'),paper=document.getElementById('paper'),stage=document.getElementById('stage');
+var COLS=['#111111','#e5484d','#f5a524','#ffd60a','#30a46c','#3e8bff','#8e4ec6','#ffffff'],color=COLS[0],tool='pen',size=6,strokes=[],redo=[],cur=null,bg='white',lastPen=0,APP=new URLSearchParams(location.search).get('app')||'draw',seq=0,pend={};
+document.getElementById('cols').innerHTML=COLS.map(function(c,i){return '<button class="sw'+(i?'':' on')+'" data-c="'+c+'" style="background:'+c+'" aria-label="Farbe"></button>'}).join(' ');
+function fit(){var r=stage.getBoundingClientRect(),w=r.width-16,h=r.height-16,s=Math.min(w/W,h/H);paper.style.width=Math.floor(W*s)+'px';paper.style.height=Math.floor(H*s)+'px'}
+window.addEventListener('resize',fit);fit();
+window.addEventListener('message',function(e){var m=e.data;if(m&&m.taosAppReply!=null&&pend[m.taosAppReply]){pend[m.taosAppReply](m);delete pend[m.taosAppReply]}});
+function call(cap,args){return new Promise(function(res){var id=++seq;pend[id]=res;parent.postMessage({taosApp:APP,id:id,capability:cap,args:args||{}},'*');setTimeout(function(){if(pend[id]){delete pend[id];res({error:'timeout'})}},15000)})}
+function seg(s,a,b,c){ // von Mitte zu Mitte als Kurve
+  cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo(b.x,b.y,c.x,c.y);cx.lineWidth=s.w*((b.p||1));cx.stroke()}
+function paint(s){
+  cx.save();cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle=s.c;cx.fillStyle=s.c;cx.globalCompositeOperation=s.t==='er'?'destination-out':'source-over';
+  var p=s.p;if(p.length===1){cx.beginPath();cx.arc(p[0].x,p[0].y,s.w*(p[0].p||1)/2,0,7);cx.fill()}
+  else{for(var i=1;i<p.length;i++){var a=i===1?p[0]:mid(p[i-2],p[i-1]),b=p[i-1],c=i===p.length-1?p[i]:mid(p[i-1],p[i]);seg(s,a,b,c)}}
+  cx.restore()}
+function mid(a,b){return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,p:((a.p||1)+(b.p||1))/2}}
+function redraw(){cx.clearRect(0,0,W,H);strokes.forEach(paint)}
+function pt(e){var r=cv.getBoundingClientRect();var p=e.pointerType==='pen'&&e.pressure>0?(.4+e.pressure*1.2):1;return{x:Math.round((e.clientX-r.left)/r.width*W*10)/10,y:Math.round((e.clientY-r.top)/r.height*H*10)/10,p:Math.round(p*100)/100}}
+cv.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'&&Date.now()-lastPen<1500)return;if(e.pointerType==='pen')lastPen=Date.now();if(e.button>0)return;cv.setPointerCapture(e.pointerId);cur={t:tool,c:color,w:tool==='er'?size*3:size,p:[pt(e)],id:e.pointerId};redo=[];var s=cur;cur=s;paint(s);e.preventDefault()});
+cv.addEventListener('pointermove',function(e){if(!cur||e.pointerId!==cur.id)return;if(e.pointerType==='pen')lastPen=Date.now();var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!evs.length)evs=[e];evs.forEach(function(x){cur.p.push(pt(x))});redraw();paint(cur);e.preventDefault()});
+function end(e){if(!cur||(e&&e.pointerId!==cur.id))return;strokes.push(cur);cur=null;sync();autosave()}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function sync(){document.getElementById('undo').disabled=!strokes.length;document.getElementById('redo').disabled=!redo.length}
+document.getElementById('cols').onclick=function(e){var c=e.target.dataset&&e.target.dataset.c;if(!c)return;color=c;tool='pen';document.querySelectorAll('.sw').forEach(function(b){b.classList.toggle('on',b.dataset.c===c)});setTool()};
+function setTool(){document.getElementById('pen').classList.toggle('on',tool==='pen');document.getElementById('er').classList.toggle('on',tool==='er')}
+document.getElementById('pen').onclick=function(){tool='pen';setTool()};document.getElementById('er').onclick=function(){tool='er';setTool()};
+document.getElementById('sz').oninput=function(e){size=+e.target.value};
+document.getElementById('undo').onclick=function(){if(!strokes.length)return;redo.push(strokes.pop());redraw();sync();autosave()};
+document.getElementById('redo').onclick=function(){if(!redo.length)return;strokes.push(redo.pop());redraw();sync();autosave()};
+var clrT;document.getElementById('clr').onclick=function(e){var b=e.currentTarget;if(!strokes.length)return;if(b.dataset.ask!=='1'){b.dataset.ask='1';b.textContent='Wirklich leeren?';clearTimeout(clrT);clrT=setTimeout(function(){b.dataset.ask='';b.textContent='Leeren'},3000);return}b.dataset.ask='';b.textContent='Leeren';strokes=[];redo=[];redraw();sync();autosave()};
+document.getElementById('bg').onchange=function(e){bg=e.target.value;paper.className='paper '+bg;autosave()};
+function toast(t,bad){var x=document.getElementById('toast');x.textContent=t;x.style.background=bad?'#e5484d':'#35c27a';x.style.color=bad?'#fff':'#05200f';x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){x.style.display='none'},2600)}
+var saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(function(){var js=JSON.stringify({bg:bg,strokes:strokes});if(js.length>1800000){return}taos.kv.set('drawing',js)},700)}
+document.getElementById('save').onclick=function(){
+  var t=document.createElement('canvas');t.width=W;t.height=H;var c=t.getContext('2d');
+  c.fillStyle=bg==='dark'?'#1d2030':'#fff';c.fillRect(0,0,W,H);
+  if(bg==='grid'){c.strokeStyle='#d6dbe8';c.lineWidth=2;for(var x=0;x<=W;x+=W*.05){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}for(var y=0;y<=H;y+=H*.08){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}}
+  c.drawImage(cv,0,0);var d=new Date(),p=function(n){return (n<10?'0':'')+n};
+  var name='Zeichnung-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png';
+  call('app.files.write',{path:name,content:t.toDataURL('image/png').split(',')[1],encoding:'base64'}).then(function(r){r.error?toast('Speichern fehlgeschlagen',1):toast('Gespeichert in Dateien › Apps › Zeichenbrett')})};
+taos.kv.get('drawing').then(function(v){if(!v)return;try{var o=JSON.parse(v);bg=o.bg||'white';strokes=o.strokes||[];document.getElementById('bg').value=bg;paper.className='paper '+bg;redraw();sync()}catch(e){}});
+sync();
+})();
+</script></body></html>

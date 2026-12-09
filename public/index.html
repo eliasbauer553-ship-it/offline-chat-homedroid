@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202127"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Offline Chat"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><title>Offline Chat</title><link rel="stylesheet" href="/viewer.css">
+<link rel="stylesheet" href="/shell.css">
+<link rel="stylesheet" href="/taskboard.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/office-ui.css">
+<link rel="stylesheet" href="/community.css">
+<link rel="stylesheet" href="/animoji.css">
+</head>
+<body>
+<div id="auth" class="auth-shell">
+  <section class="auth-card">
+    <div class="brand-mark"><svg class="ico" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M12 8l4 4-4 4-4-4z"/></svg></div><p class="eyebrow">LOKALES NETZWERK · PRIVAT</p>
+    <h1>Offline Chat</h1><p class="muted">Dein Chat bleibt auf diesem Gerät und im lokalen WLAN.</p>
+    <div class="tabs"><button class="tab active" data-auth="login">Anmelden</button><button class="tab" data-auth="register">Konto erstellen</button></div>
+    <form id="auth-form">
+      <label>Benutzername<input id="username" autocomplete="username" minlength="3" maxlength="24" required></label>
+      <label id="invite-wrap" class="hidden">Einladungscode<input id="invite" maxlength="16" autocapitalize="characters"></label>
+      <label id="display-wrap" class="hidden">Anzeigename<input id="display-name" maxlength="32" placeholder="Wie sollen dich andere sehen?"></label>
+      <label>Passwort<input id="password" type="password" autocomplete="current-password" minlength="10" required></label>
+      <button class="primary full" type="submit" id="auth-submit">Anmelden</button><p id="auth-error" class="error"></p>
+    </form>
+    <button type="button" id="qr-toggle" class="secondary full">QR-Code für andere Geräte anzeigen</button><div id="qr-box" class="qr-box hidden"></div>
+    <p class="tiny muted">Erstes registriertes Konto wird Administrator. Passwörter werden lokal gehasht gespeichert.</p>
+  </section>
+</div>
+<div id="app" class="app hidden">
+  <aside class="server-rail">
+    <div class="rail-logo"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M12 8l4 4-4 4-4-4z"/></svg></div><button id="home-room" class="rail-btn selected" title="Zum ersten Kanal">⌂</button><div class="rail-divider"></div><div id="rail-rooms"></div><button id="add-room" class="rail-btn add" title="Raum erstellen">＋</button>
+    <div class="rail-divider"></div><button id="office-rail" class="rail-btn" title="Office – Tabellen, Dokumente, Präsentationen" aria-label="Office"><svg class="oi" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7M9 9h2"/></svg></button>
+    <div id="games-divider" class="rail-divider hidden"></div><div id="rail-games"></div>
+    <div class="rail-bottom"><button id="prefs-btn" class="rail-btn" title="Einstellungen"></button><button id="theme-toggle" class="rail-btn" title="Darstellung wechseln">◐</button></div>
+  </aside>
+  <aside id="channel-sidebar" class="channel-sidebar">
+    <div class="workspace-head"><div><strong>Lokaler Workspace</strong><small>Offline · nur LAN</small></div><span class="online-dot"></span></div>
+    <div id="room-list"></div>
+    <div class="side-label">DIREKTNACHRICHTEN <button id="social-open" class="side-action" title="Freunde, Anfragen und Gruppen-DM">＋</button></div><div id="dm-list"></div><div class="side-label">WER IST DA? <span id="online-count">0</span></div><div id="member-list"></div>
+    <div class="profile-strip"><div class="avatar" id="my-avatar">?</div><div class="profile-meta"><strong id="my-name">Profil</strong><small id="my-role">Mitglied</small></div><button id="edit-profile" class="icon-btn" title="Profil bearbeiten">⚙</button><button id="logout" class="icon-btn" title="Abmelden">⇥</button></div>
+  </aside>
+  <main class="chat-panel">
+    <header class="chat-header"><button id="mobile-menu" class="icon-btn">☰</button><div class="channel-symbol">#</div><div class="header-title"><strong id="channel-name">Allgemein</strong><small id="channel-desc">Der gemeinsame Hauptraum</small></div><div class="header-actions"><button id="mentions-open" class="icon-btn" title="Erwähnungen"></button><button id="room-pref" class="icon-btn" title="Benachrichtigungen für diesen Kanal"></button><button id="tools-open" class="icon-btn" title="Werkzeuge"></button><button id="manage-room" class="icon-btn hidden" title="Kanal verwalten"></button><button id="notes-open" class="icon-btn" title="Gemeinsame Notizen"></button><button id="export-room" class="icon-btn" title="Kanal exportieren"></button><button id="search-open" class="icon-btn" title="Suchen">🔍</button><button id="pins-open" class="icon-btn" title="Angeheftete Nachrichten">📌</button><button id="files-open" class="icon-btn" title="Dateien">📎</button><button id="members-toggle" class="icon-btn" title="Mitglieder">👥</button><button id="notify-toggle" class="icon-btn" title="Benachrichtigungen aktivieren">🔔</button></div></header>
+<div id="search-bar" class="search-bar hidden"><input id="search-input" placeholder="Nachrichten durchsuchen …  ·  Filter: von:, in:, hat:, nach:, vor:" aria-label="Nachrichten durchsuchen; Filter von, in, hat, nach und vor"><button id="search-close" class="icon-btn">×</button></div>
+    <div id="notice" class="notice hidden"></div>
+    <section id="message-list" class="message-list"><div class="welcome"><div class="welcome-icon">#</div><h2>Willkommen im Chat</h2><p>Schreib die erste Nachricht in diesem Raum.</p></div></section>
+    <div id="thread-banner" class="thread-banner hidden"></div>
+    <div id="reply-bar" class="thread-banner hidden"></div><form id="composer" class="composer"><button type="button" id="attach" class="attach-btn" title="Datei anhängen">＋</button><input type="file" id="file-input" hidden><textarea id="message-input" rows="1" maxlength="8000" placeholder="Nachricht an #Allgemein"></textarea><button type="button" id="emoji-btn" class="attach-btn" title="Emoji">😊</button><button type="button" id="schedule-btn" class="attach-btn" title="Nachricht planen"></button><button type="button" id="poll-open" class="attach-btn" title="Umfrage erstellen">▥</button><button class="send-btn" type="submit" title="Senden">➤</button></form>
+    <div id="typing" class="typing"></div><div class="composer-foot">Lokaler Chat · keine Cloud <span id="connection-state">Verbinde …</span></div>
+  </main>
+  <aside id="detail-sidebar" class="detail-sidebar">
+    <div class="detail-head"><strong id="detail-title">Angeheftete Nachrichten</strong><button id="detail-close" class="icon-btn">×</button></div><div id="detail-content" class="detail-content"></div>
+  </aside>
+    <section id="office-panel" class="office-panel" aria-label="Office">
+    <aside class="of-side">
+      <div class="of-head"><strong>Office</strong><button id="of-close" class="of-btn" title="Zurück zum Chat" aria-label="Schließen"><svg class="oi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="of-tools"><button id="of-new" class="of-btn pri"><svg class="oi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Neu</button><select id="of-scope" aria-label="Anzeigen"><option value="room">Dieser Raum</option><option value="all">Alle Räume</option></select><button id="of-trash" class="of-btn" title="Papierkorb" aria-label="Papierkorb"><svg class="oi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+      <div class="tiny muted" id="of-room-label" style="padding:6px 12px 0;color:var(--muted);font-size:12px"></div>
+      <div id="of-list" class="of-list"></div>
+    </aside>
+    <div class="of-main">
+      <div class="of-mhead"><button id="of-back" class="of-btn of-back"><svg class="oi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Liste</button><span class="sp"></span><button id="of-full" class="of-btn" title="Vollbild" aria-label="Vollbild"><svg class="oi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="of-close2" class="of-btn" title="Zurück zum Chat"><svg class="oi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg> Schließen</button></div>
+      <div class="of-stage">
+        <div id="of-welcome"><h2 style="margin:0">Office</h2><p>Tabellen, Dokumente und Präsentationen – verknüpft mit Chat, Board, Kalender und Notizen. Teile Dateien im Chat, übertrage Tabellenzeilen ins Board oder in den Kalender und verweise mit <code>[[office:…]]</code> aus jedem Text.</p>
+          <div class="row"><button class="of-big" data-newkind="sheet"><span><svg class="oi" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></span>Tabelle</button><button class="of-big" data-newkind="doc"><span><svg class="oi" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7M9 9h2"/></svg></span>Dokument</button><button class="of-big" data-newkind="slide"><span><svg class="oi" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg></span>Präsentation</button></div></div>
+        <iframe id="of-frame" title="Office-Editor" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      </div>
+    </div>
+  </section>
+  <section id="game-panel" class="game-panel" aria-label="Spiel">
+    <header class="game-head"><div id="game-icon" class="game-icon"></div><div class="header-title"><strong id="game-title">Spiel</strong><small id="game-sub">Läuft lokal auf diesem Server</small></div>
+      <div class="header-actions"><button id="game-reload" class="icon-btn" title="Spiel neu laden" aria-label="Neu laden"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button><button id="game-full" class="icon-btn" title="Vollbild" aria-label="Vollbild"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="game-close" class="icon-btn" title="Zurück zum Chat" aria-label="Schließen"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div></header>
+    <div class="game-stage"><div id="game-loading" class="game-loading"><div class="game-spin"></div><span>Spiel wird geladen …</span><small>Beim ersten Start kann das etwas dauern.</small></div>
+      <iframe id="game-frame" title="Spiel" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope" allowfullscreen></iframe></div>
+  </section>
+</div>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-head"><h2 id="modal-title">Dialog</h2><button id="modal-close" class="icon-btn">×</button></div><div id="modal-body"></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="/qr.js"></script>
+<script src="/animoji.js"></script>
+<script src="/occaps.js"></script>
+<script src="/app.js"></script>
+<script src="/moderation-ui.js"></script>
+<script src="/extras.js"></script>
+<script src="/security.js"></script>
+<script src="/onboarding.js"></script>
+<script src="/taskboard-ops.js"></script>
+<script src="/viewer.js"></script>
+<script src="/outbox.js"></script>
+<script src="/taskboard.js"></script>
+<script src="/calendar.js"></script>
+<script src="/shell.js"></script>
+<script src="/compose-assist.js"></script>
+<script src="/gameshub.js"></script>
+<script src="/voice.js"></script>
+<script src="/office-ui.js"></script>
+<script src="/community.js"></script>
+<script src="/community-admin.js"></script>
+<script src="/appearance.js"></script>
+<script src="/phase8.js"></script>
+</body></html>

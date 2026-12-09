@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Minensucher</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14161c;color:#e8eaf0;font:16px -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}.bar select,.bar button{padding:9px 12px;border-radius:10px;border:1px solid #2c3040;background:#262a38;color:#e8eaf0;font:600 14px inherit;font-family:inherit}.bar button.on{background:#667eea;border-color:#667eea}
+.st{font:700 20px ui-monospace,Menlo,monospace;min-width:70px;text-align:center;background:#1c1f29;padding:6px 10px;border-radius:8px}
+.wrap{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:auto}
+.b{display:grid;gap:2px;background:#0e1015;padding:4px;border-radius:10px;touch-action:manipulation}
+.c{display:grid;place-items:center;background:#3a4060;border-radius:4px;font-weight:800;cursor:pointer;aspect-ratio:1;font-size:var(--fs)}.c.o{background:#1f2335;cursor:default}.c.m{background:#e5484d}.c.f::after{content:'⚑';color:#ffd60a}.c.x{background:#a02a2e}
+.n1{color:#5aa5ff}.n2{color:#4cd38a}.n3{color:#ff6b6b}.n4{color:#b18cff}.n5{color:#ffa94d}.n6{color:#3ed1d1}.n7{color:#fff}.n8{color:#999}
+.msg{height:22px;font-weight:700}.mut{color:#9aa0b4;font-size:13px}
+</style></head><body><main>
+<div class="bar"><select id="lv"><option value="9,9,10">Leicht 9×9</option><option value="12,12,24">Mittel 12×12</option><option value="16,16,40">Schwer 16×16</option></select><span class="st" id="mc">010</span><button id="nw">Neu</button><span class="st" id="tm">000</span><button id="fm">⚑ Flagge setzen</button></div>
+<div class="msg" id="msg"></div><div class="wrap"><div class="b" id="bd"></div></div>
+<div class="mut" id="best"></div>
+<script src="taos-app-sdk.js"></script>
+<script>
+(function(){
+var R=9,C=9,M=10,cells,started=false,over=false,flags=0,timer=null,t0=0,flagMode=false,bests={},bd=document.getElementById('bd'),lp=null;
+function idx(r,c){return r*C+c}
+function nb(r,c){var a=[];for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++){if(!i&&!j)continue;var y=r+i,x=c+j;if(y>=0&&y<R&&x>=0&&x<C)a.push([y,x])}return a}
+function neu(){var v=document.getElementById('lv').value.split(',').map(Number);R=v[0];C=v[1];M=v[2];cells=[];for(var i=0;i<R*C;i++)cells.push({m:0,o:0,f:0,n:0});started=false;over=false;flags=0;clearInterval(timer);document.getElementById('tm').textContent='000';document.getElementById('msg').textContent='';build();upd();showBest()}
+function build(){var w=Math.min(window.innerWidth-24,(window.innerHeight-170)*C/R),cs=Math.floor(Math.min(46,(w-8-(C-1)*2)/C));bd.style.gridTemplateColumns='repeat('+C+','+cs+'px)';bd.style.setProperty('--fs',Math.round(cs*.55)+'px');bd.innerHTML='';
+  for(var r=0;r<R;r++)for(var c=0;c<C;c++){var d=document.createElement('div');d.className='c';d.style.width=cs+'px';d.dataset.r=r;d.dataset.c=c;bd.appendChild(d)}}
+function place(r0,c0){var safe={};safe[idx(r0,c0)]=1;nb(r0,c0).forEach(function(p){safe[idx(p[0],p[1])]=1});var left=M;while(left){var i=Math.floor(Math.random()*R*C);if(cells[i].m||safe[i])continue;cells[i].m=1;left--}
+  for(var r=0;r<R;r++)for(var c=0;c<C;c++)cells[idx(r,c)].n=nb(r,c).filter(function(p){return cells[idx(p[0],p[1])].m}).length;started=true;t0=Date.now();timer=setInterval(function(){var s=Math.min(999,Math.floor((Date.now()-t0)/1000));document.getElementById('tm').textContent=('00'+s).slice(-3)},500)}
+function open(r,c){var st=[[r,c]];while(st.length){var p=st.pop(),k=cells[idx(p[0],p[1])];if(k.o||k.f)continue;k.o=1;if(!k.n&&!k.m)nb(p[0],p[1]).forEach(function(q){st.push(q)})}}
+function act(r,c,flag){if(over)return;var k=cells[idx(r,c)];
+  if(flag){if(k.o)return;if(!k.f&&flags>=M)return;k.f=!k.f;flags+=k.f?1:-1;upd();return}
+  if(k.f)return;if(!started)place(r,c);
+  if(k.o){var fl=nb(r,c).filter(function(p){return cells[idx(p[0],p[1])].f}).length;if(k.n&&fl===k.n)nb(r,c).forEach(function(p){var q=cells[idx(p[0],p[1])];if(!q.f&&!q.o){if(q.m)lose(p[0],p[1]);else open(p[0],p[1])}});check();upd();return}
+  if(k.m){lose(r,c);upd();return}open(r,c);check();upd()}
+function lose(r,c){over=true;clearInterval(timer);cells.forEach(function(k){if(k.m)k.o=1});cells[idx(r,c)].x=1;document.getElementById('msg').textContent='Boom! Nochmal versuchen.'}
+function check(){if(over)return;var closed=cells.filter(function(k){return !k.o}).length;if(closed===M){over=true;clearInterval(timer);cells.forEach(function(k){if(k.m&&!k.f){k.f=1}});flags=M;var s=Math.floor((Date.now()-t0)/1000);document.getElementById('msg').textContent='Gewonnen in '+s+' Sekunden!';var key=document.getElementById('lv').value;if(!bests[key]||s<bests[key]){bests[key]=s;taos.kv.set('bests',JSON.stringify(bests))}showBest()}}
+function showBest(){var b=bests[document.getElementById('lv').value];document.getElementById('best').textContent=b?'Bestzeit: '+b+' s':''}
+function upd(){document.getElementById('mc').textContent=('00'+Math.max(0,M-flags)).slice(-3);var ds=bd.children;for(var i=0;i<ds.length;i++){var k=cells[i],d=ds[i];d.className='c'+(k.o?' o':'')+(k.o&&k.m?(k.x?' x':' m'):'')+(k.f&&!k.o?' f':'')+(k.o&&!k.m&&k.n?' n'+k.n:'');d.textContent=k.o&&!k.m&&k.n?k.n:(k.o&&k.m?'✹':'')}}
+bd.addEventListener('pointerdown',function(e){var d=e.target.closest('.c');if(!d)return;var r=+d.dataset.r,c=+d.dataset.c;lp={r:r,c:c,t:setTimeout(function(){act(r,c,true);lp.done=1;if(navigator.vibrate)navigator.vibrate(15)},420)}});
+bd.addEventListener('pointerup',function(e){if(!lp)return;clearTimeout(lp.t);var x=lp;lp=null;if(x.done)return;act(x.r,x.c,flagMode)});
+bd.addEventListener('pointerleave',function(){if(lp){clearTimeout(lp.t);lp=null}});bd.addEventListener('contextmenu',function(e){e.preventDefault();var d=e.target.closest('.c');if(d)act(+d.dataset.r,+d.dataset.c,true)});
+document.getElementById('nw').onclick=neu;document.getElementById('lv').onchange=neu;document.getElementById('fm').onclick=function(e){flagMode=!flagMode;e.currentTarget.classList.toggle('on',flagMode)};
+window.addEventListener('resize',function(){build();upd()});
+neu();taos.kv.get('bests').then(function(v){try{bests=v?JSON.parse(v):{}}catch(e){}showBest()});
+})();
+</script></main></body></html>

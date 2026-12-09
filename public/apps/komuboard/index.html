@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Komuboard</title>
+<link rel="icon" href="icon-color.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header id="top">
+  <button id="btn-boards" class="pill" data-pop title="Boards"><span class="ico-wrap" id="ic-boards"></span><span id="board-name">Board</span><span class="ico-wrap chev" id="ic-chev"></span></button>
+  <div id="peers"></div>
+  <div class="sp"></div>
+  <button id="btn-undo" class="ib" title="Rückgängig (Strg+Z)" disabled><span class="ico-wrap" id="ic-undo"></span></button>
+  <button id="btn-redo" class="ib" title="Wiederholen (Strg+Umschalt+Z)" disabled><span class="ico-wrap" id="ic-redo"></span></button>
+  <button id="btn-share" class="pill primary" data-pop title="Board teilen"><span class="ico-wrap" id="ic-share"></span><span class="lbl-share">Teilen</span></button>
+  <button id="btn-export" class="ib" title="Exportieren (PNG, PDF)"><span class="ico-wrap" id="ic-export"></span></button>
+  <button id="btn-help" class="ib" title="Hilfe und Kürzel"><span class="ico-wrap" id="ic-help"></span></button>
+</header>
+<div id="props" hidden></div>
+<nav id="dock" class="dock" aria-label="Werkzeuge"></nav>
+<div id="zoombar">
+  <button id="z-out" class="ib" title="Verkleinern (−)"><span class="ico-wrap" id="ic-zout"></span></button>
+  <button id="z-pct" class="pct" title="Auf 100 % setzen (0)">100 %</button>
+  <button id="z-in" class="ib" title="Vergrößern (+)"><span class="ico-wrap" id="ic-zin"></span></button>
+  <button id="z-fit" class="ib" title="Alles zeigen (1)"><span class="ico-wrap" id="ic-fit"></span></button>
+  <button id="z-grid" class="ib" title="Raster ein/aus"><span class="ico-wrap" id="ic-grid"></span></button>
+</div>
+<div id="pop" class="pop" hidden></div>
+<textarea id="editor" hidden spellcheck="false" autocapitalize="sentences"></textarea>
+<input id="chat" hidden maxlength="80" placeholder="Nachricht am Cursor … (Enter)" autocomplete="off">
+<div id="banner" class="banner" hidden></div>
+<div id="toasts"></div>
+<input type="file" id="file-img" accept="image/*" multiple hidden>
+<input type="file" id="file-svg" accept=".svg,image/svg+xml" hidden>
+<script src="ops.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

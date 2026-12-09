@@ -1,0 +1,2 @@
+Univer (Apache-2.0), ExcelJS (MIT), docx (MIT), mammoth (BSD-2-Clause), PptxGenJS (MIT), Chart.js (MIT).
+Lizenztexte: siehe jeweilige Pakete auf npm.

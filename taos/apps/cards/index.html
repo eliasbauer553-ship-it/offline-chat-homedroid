@@ -1,0 +1,70 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Karteikarten</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14161c;color:#e8eaf0;font:16px -apple-system,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:4px 0 0;color:#9aa0b4}
+button,input,textarea,select{font:inherit;font-family:inherit;color:#e8eaf0}
+.btn{padding:11px 16px;border-radius:12px;border:0;background:#667eea;color:#fff;font-weight:700}.btn.s{background:#2c3040}.btn.g{background:#35c27a;color:#05200f}.btn.r{background:#e5484d}.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+input,textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid #2c3040;background:#1c1f29}textarea{min-height:120px;resize:vertical}
+.deck{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:#1c1f29;border:1px solid #2c3040}.deck b{display:block}.deck small{color:#9aa0b4}
+.bar{height:6px;border-radius:9px;background:#2c3040;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#35c27a}
+.card{min-height:230px;border-radius:20px;background:#1c1f29;border:1px solid #2c3040;display:grid;place-items:center;padding:24px;text-align:center;font-size:clamp(20px,5vw,30px);line-height:1.3;cursor:pointer;white-space:pre-wrap;word-break:break-word}
+.card .lbl{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#9aa0b4;margin-bottom:10px}.card.back{background:#20243a;border-color:#667eea}
+.cl{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #232736}.cl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cl small{color:#9aa0b4;font-size:12px}
+.hide{display:none!important}.mut{color:#9aa0b4;font-size:14px}.box{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:99px;background:#2c3040;font-size:12px}
+</style></head><body><main id="app"></main>
+<script src="taos-app-sdk.js"></script>
+<script>
+(function(){
+var A=document.getElementById('app'),decks=[],view={t:'home'},INT=[0,1,3,7,14],DAY=864e5,save;
+function id(){return Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function persist(){clearTimeout(save);save=setTimeout(function(){taos.kv.set('decks',JSON.stringify(decks))},300)}
+function due(d){var n=Date.now();return d.cards.filter(function(c){return (c.due||0)<=n})}
+function parse(txt){return txt.split(/\r?\n/).map(function(l){var m=l.split(/\t|;/);if(m.length<2)return null;var q=m[0].trim(),a=m.slice(1).join(';').trim();return q&&a?{id:id(),q:q,a:a,box:1,due:0}:null}).filter(Boolean)}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function home(){
+  A.innerHTML='<h1>Karteikarten</h1><div id="dl"></div><div class="card" style="min-height:0;padding:14px;text-align:left;font-size:15px;cursor:default;display:block"><b>Neuer Stapel</b><div class="row" style="margin-top:8px"><input id="nn" class="grow" placeholder="Name, z. B. Latein Plinius"><button class="btn" id="mk">Anlegen</button></div></div><p class="mut">Gelernt wird nach dem Leitner-System: Gewusste Karten kommen seltener, nicht gewusste sofort wieder.</p>';
+  var h=decks.map(function(d){var n=due(d).length,k=d.cards.filter(function(c){return c.box>=4}).length,p=d.cards.length?Math.round(k/d.cards.length*100):0;return '<div class="deck" data-d="'+d.id+'"><div class="grow"><b>'+esc(d.name)+'</b><small>'+d.cards.length+' Karten · '+n+' fällig · '+p+'% sicher</small><div class="bar"><i style="width:'+p+'%"></i></div></div><button class="btn" data-l="'+d.id+'"'+(n?'':' disabled')+'>Lernen</button><button class="btn s" data-e="'+d.id+'">Bearbeiten</button></div>'}).join('');
+  document.getElementById('dl').innerHTML=h||'<p class="mut">Noch kein Stapel. Lege unten den ersten an.</p>';
+  A.onclick=function(e){var t=e.target;if(t.dataset.l)study(t.dataset.l);else if(t.dataset.e)edit(t.dataset.e);else if(t.id==='mk'){var v=document.getElementById('nn').value.trim();if(!v)return;var d={id:id(),name:v.slice(0,60),cards:[]};decks.push(d);persist();edit(d.id)}}
+}
+function edit(did){
+  var d=decks.filter(function(x){return x.id===did})[0];if(!d)return home();
+  A.innerHTML='<div class="row"><button class="btn s" id="bk">‹ Zurück</button><h1 class="grow">'+esc(d.name)+'</h1></div>'+
+  '<h2>Karte hinzufügen</h2><input id="q" placeholder="Vorderseite (Frage / Vokabel)"><input id="a" placeholder="Rückseite (Antwort)"><button class="btn" id="ad">Hinzufügen</button>'+
+  '<h2>Viele auf einmal einfügen</h2><textarea id="bulk" placeholder="Eine Karte pro Zeile: Frage;Antwort&#10;amicus;Freund&#10;epistula;Brief"></textarea><button class="btn s" id="imp">Einfügen</button>'+
+  '<h2>Karten ('+d.cards.length+')</h2><div id="cl"></div><div class="row" style="margin-top:8px"><button class="btn s" id="rs">Lernstand zurücksetzen</button><button class="btn s" id="ex">Als Text anzeigen</button><button class="btn r" id="dd">Stapel löschen</button></div><textarea id="out" class="hide" readonly></textarea>';
+  var list=function(){document.getElementById('cl').innerHTML=d.cards.map(function(c){return '<div class="cl"><span><b>'+esc(c.q)+'</b> – '+esc(c.a)+'</span><span class="box">'+c.box+'</span><button class="btn s" data-x="'+c.id+'">✕</button></div>'}).join('')||'<p class="mut">Noch leer.</p>'};list();
+  var armed=false;
+  A.onclick=function(e){var t=e.target;
+    if(t.id==='bk'){persist();home()}
+    else if(t.id==='ad'){var q=document.getElementById('q').value.trim(),a=document.getElementById('a').value.trim();if(!q||!a)return;d.cards.push({id:id(),q:q,a:a,box:1,due:0});document.getElementById('q').value='';document.getElementById('a').value='';document.getElementById('q').focus();persist();edit(did)}
+    else if(t.id==='imp'){var n=parse(document.getElementById('bulk').value);if(!n.length)return;d.cards=d.cards.concat(n);persist();edit(did)}
+    else if(t.dataset.x){d.cards=d.cards.filter(function(c){return c.id!==t.dataset.x});persist();edit(did)}
+    else if(t.id==='rs'){d.cards.forEach(function(c){c.box=1;c.due=0});persist();edit(did)}
+    else if(t.id==='ex'){var o=document.getElementById('out');o.classList.remove('hide');o.value=d.cards.map(function(c){return c.q+';'+c.a}).join('\n');o.select()}
+    else if(t.id==='dd'){if(!armed){armed=true;t.textContent='Wirklich löschen?';setTimeout(function(){armed=false;t.textContent='Stapel löschen'},3000);return}decks=decks.filter(function(x){return x!==d});persist();home()}}
+}
+function study(did){
+  var d=decks.filter(function(x){return x.id===did})[0];if(!d)return home();
+  var q=shuffle(due(d).slice()),i=0,flip=false,right=0,wrong=0,dir=0;
+  function show(){
+    if(i>=q.length){persist();A.innerHTML='<h1>Geschafft!</h1><div class="card" style="cursor:default"><div>'+right+' gewusst<br>'+wrong+' nicht gewusst</div></div><div class="row"><button class="btn" id="bk">Zur Übersicht</button></div>';A.onclick=function(e){if(e.target.id==='bk')home()};return}
+    var c=q[i];var front=dir?c.a:c.q,back=dir?c.q:c.a;
+    A.innerHTML='<div class="row"><button class="btn s" id="bk">‹ Beenden</button><span class="grow mut">'+esc(d.name)+' · '+(i+1)+' / '+q.length+'</span><select id="dr" style="width:auto"><option value="0"'+(dir?'':' selected')+'>Vorderseite zuerst</option><option value="1"'+(dir?' selected':'')+'>Rückseite zuerst</option></select></div><div class="bar"><i style="width:'+Math.round(i/q.length*100)+'%"></i></div>'+
+      '<div class="card'+(flip?' back':'')+'" id="cd"><div><span class="lbl">'+(flip?'Antwort':'Frage')+' · Box '+c.box+'</span>'+esc(flip?back:front)+'</div></div>'+
+      (flip?'<div class="row"><button class="btn r grow" id="no">Nicht gewusst</button><button class="btn g grow" id="yes">Gewusst</button></div>':'<p class="mut" style="text-align:center">Tippe auf die Karte, um die Antwort zu sehen.</p>');
+    A.onclick=function(e){var t=e.target;
+      if(t.id==='bk'){persist();home()}
+      else if(t.closest&&t.closest('#cd')){flip=!flip;show()}
+      else if(t.id==='yes'||t.id==='no'){var ok=t.id==='yes';c.box=ok?Math.min(5,c.box+1):1;c.due=Date.now()+INT[c.box-1]*DAY*(ok?1:0);if(ok)right++;else{wrong++;q.push(c)}i++;flip=false;persist();show()}};
+    var s=document.getElementById('dr');if(s)s.onchange=function(){dir=+s.value;show()}
+  }
+  show();
+}
+taos.kv.get('decks').then(function(v){try{decks=v?JSON.parse(v):[]}catch(e){decks=[]}home()});
+home();
+})();
+</script></body></html>

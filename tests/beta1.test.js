@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createMessageFeatures}=require('../src/beta/message-features');
+function setup(){const db={messages:[{id:'root',roomId:'r',userId:'a',createdAt:1}],tables:{drafts:[],message_threads:[],custom_emojis:[],stickers:[],sticker_packs:[]}};return{db,f:createMessageFeatures({getDb:()=>db,now:()=>100})}}
+test('Beta 1: Entwürfe sind je Konto und Kanal persistent und löschbar',()=>{const{f}=setup();assert.equal(f.draft('a','r','Hallo').text,'Hallo');assert.equal(f.draftsFor('a').length,1);assert.equal(f.draft('a','r',''),null);assert.equal(f.draftsFor('a').length,0)});
+test('Beta 1: Threads erfassen Mitglieder, Aktivität und Archiv',()=>{const{f}=setup();const t=f.touchThread({id:'reply',parentId:'root',roomId:'r',userId:'b'});assert.equal(t.replyCount,1);assert.deepEqual(t.members,['a','b']);assert.equal(f.thread('b','root','name','Frage').thread.name,'Frage');assert.equal(f.thread('b','root','archive').thread.archivedAt,100)});
+test('Beta 1: Umfragen verbergen Ergebnisse und lassen nur Ersteller schließen',()=>{const{f}=setup(),p={id:'p',userId:'a',options:[{id:'0',label:'Ja',votes:[]},{id:'1',label:'Nein',votes:[]}],multi:false,revealAfterVote:true,closedAt:0};assert.equal(f.pollView(p,'b').resultsHidden,true);f.pollVote(p,'b','0');assert.equal(f.pollView(p,'b').resultsHidden,undefined);assert.match(f.closePoll(p,'b').error,/erstellende/);assert.equal(f.closePoll(p,'a').poll.closedAt,100)});

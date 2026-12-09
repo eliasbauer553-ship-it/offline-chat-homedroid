@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <title>taOS</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/icon-16.png" />
+
+    <!-- PWA -->
+    <link rel="manifest" href="/static/manifest-desktop.json" />
+    <meta name="theme-color" content="#141415" />
+
+    <!-- iOS PWA — full screen, hide native status bar -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="taOS" />
+    <link rel="apple-touch-icon" href="/static/icon-180.png" />
+
+    <!-- Android -->
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- Prevent text selection on long-press (OS feel) -->
+    <style>html,body{background:var(--color-shell-bg,#141415);--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100vw;height:100vh;margin:0;padding:0;overflow:hidden}input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}#root{width:100vw;height:100vh}</style>
+
+    <!-- Reduce-effects: apply the saved choice before first paint so a low-end
+         device never flashes the full effects on load (#58). First-run GPU
+         auto-detect happens in-app via a frame-rate probe. -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("taos-reduce-effects") === "on") {
+            document.documentElement.setAttribute("data-perf", "reduced");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/desktop/assets/main-GQ_ebVqS.js"></script>
+    <link rel="modulepreload" crossorigin href="/desktop/assets/rolldown-runtime-BWaJ3C7D.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-icons-7nPWCdCA.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-layout-B5wiBsNV.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/react-5bZXDTak.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/csrf-DnE-4C3w.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/server-notifications-D2aNmUaq.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-codemirror-DSHCO2xm.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/tokens-BOjYmPy4.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-milkdown-BIsCiDqH.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-react-DZDNMHXY.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-radix-DOU1Cy4u.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/sse-Dg9TnZ2c.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/vendor-motion-Cq7_KUar.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/agent-emoji-CZsvS9U3.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/WeatherApp-78sCMsNf.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/ContextMenu-BWIs-zvl.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/use-shortcut-registry-D-aSc1RC.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/userspace-apps-ugkuPLZE.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/use-installed-optional-apps-BkRqlnAw.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/browser-windows-api-B92gE_xn.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/ui-DIbazSzv.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/account-client-VsZhvhbE.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/SetupChecklist-BEjdf1vs.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/decision-events-store-Dp3u56OL.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/taos-agent-store-C9fHIU1-.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/clipboard-32AfFeUi.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/CodeBlock-DQXaJoq_.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/models-BgYqgdax.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/ModelPickerFlow-CXy7M3PA.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/uid-DdQ4HKhe.js">
+    <link rel="modulepreload" crossorigin href="/desktop/assets/TaosAssistantPanel-1BWQ1Ty8.js">
+    <link rel="stylesheet" crossorigin href="/desktop/assets/vendor-layout-Cb7KG80W.css">
+    <link rel="stylesheet" crossorigin href="/desktop/assets/tokens-CQBNoanM.css">
+    <link rel="stylesheet" crossorigin href="/desktop/assets/vendor-react-DzjiTq0c.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

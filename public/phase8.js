@@ -1,0 +1,33 @@
+/* Offline Chat 8.3 – commands, OCAPP v2 and selected M features. */
+(()=>{'use strict';
+  const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const say=t=>window.toast?.(t);
+  const key=()=>`oc.bookmarks.${(typeof me!=='undefined'&&me?.id)||'guest'}`;
+  const read=()=>{try{return JSON.parse(localStorage.getItem(key())||'[]')}catch{return[]}};
+  const write=x=>localStorage.setItem(key(),JSON.stringify(x.slice(-200)));
+  const send=(text,room=activeRoom)=>{if(!text||!room)return false;return emit({type:'message',roomId:room,text,parentId:null});};
+  const apps=()=>({office:()=>window.openOffice?.(),komuboard:()=>window.OCOpenApp?.('komuboard'),games:()=>window.OCOpenApp?.('taos')});
+  function run(raw){const [name,...rest]=raw.slice(1).trim().split(/\s+/),arg=rest.join(' ').trim();switch((name||'').toLowerCase()){
+    case 'help':say('Befehle: /me, /shrug, /poll, /call, /office, /board, /sketch, /bookmark');return true;
+    case 'me':return send(`* ${(me?.displayName||'Jemand')} ${arg||'…'} *`);
+    case 'shrug':return send((arg||'¯\\_(ツ)_/¯')+' ¯\\_(ツ)_/¯');
+    case 'poll':{const parts=arg.split('|').map(x=>x.trim()).filter(Boolean);if(parts.length<3){say('Format: /poll Frage | Option 1 | Option 2');return true}return emit({type:'poll',roomId:activeRoom,question:parts[0],options:parts.slice(1)});}
+    case 'call':document.querySelector('#call-btn')?.click();return true;
+    case 'office':apps().office();return true;
+    case 'board':apps().komuboard();return true;
+    case 'sketch':openSketch();return true;
+    case 'bookmark':showBookmarks();return true;
+    default:say('Unbekannter Befehl. /help zeigt die verfügbaren Befehle.');return true;
+  }}
+  document.addEventListener('submit',e=>{if(e.target?.id!=='composer')return;const input=$('#message-input'),value=input?.value.trim()||'';if(!value.startsWith('/'))return;e.preventDefault();e.stopImmediatePropagation();if(run(value))input.value='';},true);
+  function toggleBookmark(m){const list=read(),i=list.findIndex(x=>x.id===m.id);if(i>=0){list.splice(i,1);say('Lesezeichen entfernt.')}else{list.push({id:m.id,roomId:m.roomId,text:m.text||'',at:m.createdAt,author:users.find(u=>u.id===m.userId)?.displayName||m.author||'Unbekannt'});say('Als Lesezeichen gespeichert.')}write(list);renderMessages?.();}
+  function showBookmarks(){const list=read().sort((a,b)=>b.at-a.at);window.showDetail?.('Lesezeichen',list.length?list.map(x=>`<button class="detail-card search-result" data-bm="${esc(x.id)}"><b>${esc(x.author)}</b><br>${esc(x.text).slice(0,220)}<small>${new Date(x.at).toLocaleString('de-DE')}</small></button>`).join(''):'<p class="muted">Noch keine Lesezeichen.</p>');$('#detail-content')?.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>{const x=list.find(v=>v.id===b.dataset.bm);if(!x)return;selectRoom(x.roomId);setTimeout(()=>document.querySelector(`.message[data-id="${CSS.escape(x.id)}"]`)?.scrollIntoView({block:'center'}),100);});}
+  function openSketch(){window.openModal?.('Skizze senden',`<div class="sketch-wrap"><canvas id="sketch-canvas" width="900" height="600" aria-label="Zeichenfläche"></canvas><div class="modal-actions"><button type="button" class="secondary" id="sketch-clear">Leeren</button><button class="primary" id="sketch-send" type="button">Als Bild senden</button></div></div>`);const c=$('#sketch-canvas'),x=c?.getContext('2d');if(!x)return;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.lineWidth=5;x.lineCap='round';x.strokeStyle='#202127';let on=false,last;const pos=e=>{const r=c.getBoundingClientRect(),p=e.touches?.[0]||e;return{x:(p.clientX-r.left)*c.width/r.width,y:(p.clientY-r.top)*c.height/r.height}};const down=e=>{on=true;last=pos(e);e.preventDefault()},move=e=>{if(!on)return;const p=pos(e);x.beginPath();x.moveTo(last.x,last.y);x.lineTo(p.x,p.y);x.stroke();last=p;e.preventDefault()};c.addEventListener('pointerdown',down);c.addEventListener('pointermove',move);addEventListener('pointerup',()=>on=false);$('#sketch-clear').onclick=()=>{x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)};$('#sketch-send').onclick=()=>c.toBlob(async b=>{try{await window.OCAPP.uploadFile(b,'Skizze-'+new Date().toISOString().slice(0,10)+'.png',activeRoom);window.closeModal?.();say('Skizze gesendet.')}catch(e){say(e.message)}},'image/png');}
+  document.addEventListener('click',e=>{const article=e.target.closest?.('.message[data-id]');if(!article)return;const id=article.dataset.id,m=messages.find(x=>x.id===id);if(!m)return;if(e.target.closest('[data-oc-bookmark]')){e.preventDefault();toggleBookmark(m);return}if(e.target.closest('[data-oc-convert]')){e.preventDefault();const mode=prompt('Umwandeln in: quote, task oder poll','quote');if(mode==='quote')send(`> ${m.text}\n— ${users.find(u=>u.id===m.userId)?.displayName||'Unbekannt'}`);else if(mode==='task')send(`☐ ${m.text}`);else if(mode==='poll'){const q=prompt('Umfragefrage',m.text);if(q)emit({type:'poll',roomId:activeRoom,question:q,options:['Ja','Nein']});}return}},true);
+  function addMessageTools(){document.querySelectorAll('.message[data-id]:not([data-oc-tools])').forEach(el=>{el.dataset.ocTools='1';const id=el.dataset.id,m=messages.find(x=>x.id===id),saved=read().some(x=>x.id===id);if(!m)return;const host=el.querySelector('.msg-tools,.message-actions');if(!host)return;const a=document.createElement('button');a.className='mini-btn';a.dataset.ocBookmark='1';a.title='Lesezeichen';a.textContent=saved?'★':'☆';const b=document.createElement('button');b.className='mini-btn';b.dataset.ocConvert='1';b.title='Nachricht umwandeln';b.textContent='↻';host.append(a,b);});}
+  const watch=new MutationObserver(addMessageTools);document.addEventListener('DOMContentLoaded',()=>watch.observe($('#message-list'),{childList:true,subtree:true}));
+  function attachCallBoard(){const p=$('#call-panel');if(!p||p.querySelector('[data-call-board]'))return;const bar=p.querySelector('#call-bar');if(!bar)return;const b=document.createElement('button');b.className='call-btn';b.dataset.callBoard='1';b.type='button';b.textContent='Komuboard';b.title='Komuboard für diesen Anruf öffnen';b.onclick=()=>apps().komuboard();bar.append(b);}
+  setInterval(attachCallBoard,700);
+  const start=()=>{const v1=window.OCAPP||{};window.OCAPP=Object.assign(v1,{version:2,apiVersion:'2.0',postMessage:(text,roomId)=>send(String(text||'').slice(0,8000),roomId),commands:{run,help:()=>['/me','/shrug','/poll','/call','/office','/board','/sketch','/bookmark']},bookmarks:{list:read,toggle:toggleBookmark,open:showBookmarks},features:{messageConvert:true,sketch:true,callBoard:true}});};
+  setTimeout(start,600);addEventListener('hashchange',start);
+})();

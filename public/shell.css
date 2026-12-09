@@ -1,0 +1,51 @@
+/* Oberfläche aufräumen und iPad-Feinschliff (7.75) */
+.sh-menu{position:fixed;z-index:1500;min-width:240px;max-width:min(92vw,330px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow)}
+.sh-menu[hidden]{display:none}
+.sh-row{display:flex!important;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border-radius:9px;background:transparent;color:var(--text)!important;text-align:left;font-size:15px;position:relative}
+.sh-row:hover,.sh-row:focus-visible{background:var(--hover)}
+.sh-row .ico,.sh-row svg{flex:none;color:var(--muted);width:20px;height:20px}
+.sh-moved{height:auto!important;width:100%!important;justify-content:flex-start}
+.sh-moved::after{content:attr(title);font-size:15px;color:var(--text);flex:1;text-align:left}
+.sh-moved.hidden{display:none!important}
+#more-actions{position:relative}#more-actions.sh-dot::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--bg)}
+.header-actions{flex:none}
+.header-title{min-width:0}
+/* Apps-Starter */
+.sh-q{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;margin-bottom:6px}
+.sh-h{margin:14px 2px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sh-apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.sh-app{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--panel2);cursor:pointer;min-height:64px;border:1px solid transparent}
+.sh-app:hover,.sh-app:focus-visible{border-color:var(--accent);outline:none}
+.sh-ai{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:800;overflow:hidden}.sh-ai img{width:28px;height:28px;object-fit:contain}
+.sh-at{flex:1;min-width:0;display:flex;flex-direction:column}.sh-at b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-at small{color:var(--muted);font-size:12px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.sh-pin{flex:none;width:40px;height:40px;border-radius:10px;background:transparent;color:var(--muted);display:grid;place-items:center}.sh-pin:hover{background:var(--hover)}.sh-pin.on{color:#f0b232}.sh-pin.on svg{fill:#f0b232}
+#apps-launcher{position:relative}
+/* Schnellsuche */
+.sh-quick{position:fixed;inset:0;z-index:2100;background:#0008;display:flex;align-items:flex-start;justify-content:center;padding:max(8vh,env(safe-area-inset-top)) 12px 12px}
+.sh-qcard{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);max-height:80dvh;display:flex;flex-direction:column}
+.sh-qlist{overflow:auto;margin-top:4px}.sh-qi{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border-radius:10px;background:transparent;color:var(--text);text-align:left}
+.sh-qi.on,.sh-qi:hover{background:var(--hover)}.sh-qi .ico{color:var(--muted);flex:none}.sh-qt{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}.sh-qt small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-qi em{font-style:normal;font-size:11px;color:var(--muted);flex:none}
+.sh-keys{display:grid;gap:8px}.sh-keys div{display:flex;gap:12px;align-items:baseline}.sh-keys kbd{flex:none;min-width:150px;font:600 12px ui-monospace,monospace;background:var(--panel2);border-radius:6px;padding:4px 8px}
+/* Einstellungen mit Reitern */
+.sh-tabs{display:flex;gap:2px;overflow-x:auto;margin:0 -4px 12px;padding:0 4px;border-bottom:1px solid var(--line);scrollbar-width:none}.sh-tabs::-webkit-scrollbar{display:none}
+.sh-tab{flex:none;padding:11px 14px;background:transparent;color:var(--muted);border-radius:8px 8px 0 0;font-weight:600;min-height:44px;white-space:nowrap}.sh-tab.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.sh-sec[hidden]{display:none}
+/* iPad und Touch: Eingabefelder mind. 16 px (sonst zoomt iOS beim Tippen), Ziele mind. 44 px */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select{font-size:16px!important}
+  .icon-btn,.attach-btn,.send-btn,.mini-btn,.rail-btn,.sh-pin{min-width:44px;min-height:44px}
+  .mini-btn{padding:8px 12px;font-size:13px}
+  .composer{padding:8px 10px}
+  button,.btn,.channel,.member{touch-action:manipulation}
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior:none}.message-list,.detail-content,.channel-list,#member-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.sh-kb .app{height:var(--vvh)!important}
+@media (max-width:900px){.header-title small{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Heller Modus: bisher feste dunkle Flächen an die Farbvariablen koppeln (wichtig, seit das Design dem System folgt) */
+body.light .file-card,body.light .reaction,body.light .notes-box,body.light .kcol,body.light .stats div{background:var(--panel2);border-color:var(--line)}
+body.light .message-text code,body.light .message-text pre{background:var(--panel2);border-color:var(--line)}
+body.light .msg-tools,body.light .emoji-pop,body.light .pop-menu{border-color:var(--line)}
+body.light .spoiler{background:#2b2d31}
+.sh-at small{max-height:3.9em}

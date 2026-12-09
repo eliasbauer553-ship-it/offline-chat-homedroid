@@ -1,0 +1,6 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createGames}=require('../src/games/ocgame');
+function setup(){const db={games:{lobbies:{},stats:{}},users:[{id:'a',displayName:'Anna'},{id:'b',displayName:'Ben'}]};const events=[];const api=createGames({getDb:()=>db,saveDb(){},broadcast(){},toUser:(u,o)=>events.push([u,o]),userById:id=>db.users.find(u=>u.id===id),canAccess:()=>true});return{api,db,events}}
+test('OCGAME: Vier gewinnt ist serverautoritative Lobby mit Sieg und Wertung',()=>{const{api}=setup();const c=api.handle('a',{op:'create',kind:'connect4',roomId:'r',title:'Duell'}).lobby;api.handle('b',{op:'join',lobbyId:c.id});for(const col of [0,1,0,1,0,1,0]){const l=api.handle(col===0?'a':'b',{op:'connect4',lobbyId:c.id,column:col}).lobby;if(l&&l.status==='finished'){assert.equal(l.winnerId,'a');break}}const board=api.handle('a',{op:'leaderboard'}).leaderboard;assert.equal(board[0].id,'a');assert.equal(board[0].wins,1)});
+test('OCGAME: Zuschauer dürfen keinen Zug ausführen',()=>{const{api}=setup();const l=api.handle('a',{op:'create',kind:'connect4',roomId:'r'}).lobby;api.handle('b',{op:'watch',lobbyId:l.id});assert.match(api.handle('b',{op:'connect4',lobbyId:l.id,column:0}).error,/Ungültiger Zug/)});

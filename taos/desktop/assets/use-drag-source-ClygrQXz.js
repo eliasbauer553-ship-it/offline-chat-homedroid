@@ -1,0 +1,1 @@
+import{r as e,t}from"./dnd-bus-CdGn21oH.js";function n(n){let{payload:r,disabled:i=!1,htmlMirror:a}=n;return{dragHandlers:{draggable:!i,onDragStart:n=>{if(!i){t();try{if(n.dataTransfer.effectAllowed=`copy`,a)for(let[e,t]of Object.entries(a))try{n.dataTransfer.setData(e,t)}catch{}}catch{}e(r)}},onDragEnd:()=>{t()}}}}export{n as t};

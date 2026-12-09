@@ -1,0 +1,63 @@
+[
+  {
+    "id": "tabletop",
+    "name": "Spieletisch",
+    "short": "ST",
+    "icon": "/games/icons/arcade.svg",
+    "color": "#6d5dfc",
+    "url": "/games/tabletop/",
+    "desc": "Lokale Mehrspieler-Lobbys, Vier gewinnt und Bestenliste",
+    "storage": []
+  },
+  {
+    "id": "frontwars",
+    "name": "FrontWars",
+    "short": "FW",
+    "icon": "/games/icons/arcade.svg",
+    "color": "#d85a34",
+    "url": "/games/frontwars/",
+    "lanService": {
+      "port": 9000,
+      "protocol": "http"
+    },
+    "desc": "OpenFrontIO: echte Echtzeit-Strategie für das lokale Netzwerk",
+    "storage": []
+  },
+  {
+    "id": "arcade",
+    "name": "GH Arcade",
+    "short": "AR",
+    "icon": "/games/icons/arcade.svg",
+    "color": "#ff2e97",
+    "url": "/games/arcade/",
+    "desc": "17 Arcade-Spiele (Snake, Breakout, Pong, Pinball …)",
+    "storage": [
+      "gh-arcade"
+    ]
+  },
+  {
+    "id": "gd",
+    "name": "Geometry Dash",
+    "short": "GD",
+    "icon": "/games/icons/gd.svg",
+    "color": "#1f9d3a",
+    "url": "/games/gd/",
+    "desc": "Rhythmus-Platformer – Tippen oder Leertaste zum Springen",
+    "storage": [
+      "gdweb."
+    ]
+  },
+  {
+    "id": "hofkoenig",
+    "name": "Hofkönig",
+    "short": "HK",
+    "icon": "/games/icons/hofkoenig.svg",
+    "color": "#c9892b",
+    "url": "/games/hofkoenig/",
+    "desc": "3D-Farm-Tycoon",
+    "storage": [
+      "hofkoenig_",
+      "hk_"
+    ]
+  }
+]

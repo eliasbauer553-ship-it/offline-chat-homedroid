@@ -1,0 +1,80 @@
+[
+  {
+    "id": "cards",
+    "name": "Karteikarten",
+    "version": "1.0.0",
+    "desc": "Vokabeln und Lernstoff nach dem Leitner-System"
+  },
+  {
+    "id": "draw",
+    "name": "Zeichenbrett",
+    "version": "1.0.0",
+    "desc": "Zeichnen mit Finger oder Apple Pencil, Speichern als Bild"
+  },
+  {
+    "id": "timer",
+    "name": "Timer",
+    "version": "1.0.0",
+    "desc": "Timer, Stoppuhr und Pomodoro"
+  },
+  {
+    "id": "breakout",
+    "name": "Breakout",
+    "version": "1.0.0",
+    "desc": "Ball und Schläger – Steine abräumen"
+  },
+  {
+    "id": "neon-snake",
+    "name": "Neon Snake",
+    "version": "1.0.0",
+    "desc": "Snake mit Wischen oder Pfeiltasten"
+  },
+  {
+    "id": "endless-runner",
+    "name": "Endless Runner",
+    "version": "1.0.0",
+    "desc": "Hindernissen ausweichen"
+  },
+  {
+    "id": "sky-tapper",
+    "name": "Sky Tapper",
+    "version": "1.0.0",
+    "desc": "Flappy-Spiel – Lücken durchfliegen"
+  },
+  {
+    "id": "asteroid-miner",
+    "name": "Asteroid Miner",
+    "version": "1.0.0",
+    "desc": "Asteroiden abbauen"
+  },
+  {
+    "id": "orbit-shooter",
+    "name": "Orbit Shooter",
+    "version": "1.0.0",
+    "desc": "3D-Orbit-Shooter"
+  },
+  {
+    "id": "platformer-lite",
+    "name": "Platformer",
+    "version": "1.0.0",
+    "desc": "3D-Plattformer"
+  },
+  {
+    "id": "top-down-collector",
+    "name": "Gem Collector",
+    "version": "1.0.0",
+    "desc": "Edelsteine sammeln, Gefahren meiden"
+  },
+  {
+    "id": "game2048",
+    "name": "2048",
+    "version": "1.0.0",
+    "desc": "Zahlen verschmelzen"
+  },
+  {
+    "id": "mines",
+    "name": "Minensucher",
+    "version": "1.0.0",
+    "desc": "Klassisches Minenfeld"
+  }
+]

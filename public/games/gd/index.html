@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GD Web">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>Geometry Dash</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2300c800'/%3E%3Crect x='10' y='10' width='44' height='44' rx='4' fill='%2300ffff' stroke='%23000' stroke-width='5'/%3E%3Crect x='20' y='22' width='9' height='9' fill='%23000'/%3E%3Crect x='36' y='22' width='9' height='9' fill='%23000'/%3E%3Crect x='20' y='39' width='25' height='5' fill='%23000'/%3E%3C/svg%3E">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+    body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    #gdRotate { display: none; position: fixed; inset: 0; z-index: 100000; background: #0b3a9e; color: #fff; text-align: center; font: 700 22px/1.4 -apple-system, Helvetica, Arial, sans-serif; align-items: center; justify-content: center; flex-direction: column; padding: 24px; }
+    #gdRotate .ico { font-size: 64px; margin-bottom: 12px; animation: gdTurn 2s ease-in-out infinite; }
+    @keyframes gdTurn { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
+    @media (orientation: portrait) and (pointer: coarse) { #gdRotate { display: flex; } }
+    /* Zeichenfläche immer exakt zentrieren – Phaser berechnet den Rand falsch, wenn der Rahmen erst nach dem Start seine Größe bekommt (Chat-iframe, iPad) */
+    canvas { display: block; outline: none; position: fixed !important; inset: 0 !important; margin: auto !important; }
+    #gdNoScript { color: #fff; font: 16px/1.5 sans-serif; padding: 24px; text-align: center; }
+  </style>
+  <script defer src="./vendor.js"></script>
+  <!-- menu.js: main menu, level select, settings, pause menu, save game (must load before game.js) -->
+  <script defer src="./menu.js"></script>
+  <script defer src="./game.js"></script>
+  <script defer src="./mp.js"></script>
+  <script>
+    function showBootError(message) {
+      var panel = document.createElement('pre');
+      panel.textContent = message;
+      panel.style.position = 'fixed';
+      panel.style.left = '12px';
+      panel.style.right = '12px';
+      panel.style.top = '12px';
+      panel.style.zIndex = '99999';
+      panel.style.padding = '10px 12px';
+      panel.style.background = 'rgba(0,0,0,0.85)';
+      panel.style.color = '#ff7878';
+      panel.style.border = '1px solid #ff4d4f';
+      panel.style.borderRadius = '8px';
+      panel.style.font = '12px/1.4 Consolas, monospace';
+      panel.style.whiteSpace = 'pre-wrap';
+      document.body.appendChild(panel);
+    }
+
+    window.addEventListener('error', function (event) {
+      showBootError('Runtime error: ' + (event.message || 'unknown'));
+    });
+
+    window.addEventListener('unhandledrejection', function (event) {
+      var reason = event && event.reason ? String(event.reason) : 'unknown';
+      showBootError('Unhandled rejection: ' + reason);
+    });
+
+    window.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+    });
+    // iOS Safari ignores user-scalable=no: block pinch / double-tap zoom explicitly
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+      document.addEventListener(name, function (event) { event.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener('touchmove', function (event) { event.preventDefault(); }, { passive: false });
+    var lastTouchEnd = 0;
+    document.addEventListener('touchend', function (event) {
+      var now = Date.now();
+      if (now - lastTouchEnd < 350) event.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        if (!document.querySelector('canvas')) {
+          showBootError(
+            'Boot watchdog: no canvas created. Phaser loaded: ' + (typeof window.Phaser !== 'undefined') +
+            ', menu.js loaded: ' + (typeof window.GD_UI !== 'undefined') +
+            '.\nOpen DevTools > Network and check that vendor.js, menu.js and game.js return 200 ' +
+            '(serve the folder through a local web server, not file://).'
+          );
+        }
+      }, 1500);
+    });
+
+    // Keep resize behavior aligned with the original runner.
+    new ResizeObserver(function () {
+      window.dispatchEvent(new Event('resize'));
+    }).observe(document.documentElement);
+  </script>
+</head>
+<body>
+  <div id="gdRotate"><div class="ico">&#128241;</div>Please rotate your device<br>to landscape to play.</div>
+  <noscript><div id="gdNoScript">This game needs JavaScript.</div></noscript>
+</body>
+</html>

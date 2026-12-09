@@ -1,0 +1,4 @@
+Grafiken: Warm Wood Casual UI Kit (gekauftes Pack). Nutzung nur als Spiel-Assets in diesem Spiel erlaubt;
+den Ordner public/ui nicht in ein öffentliches Repository hochladen und nicht als eigenes Pack weitergeben.
+Schrift BebasNeue-Regular.ttf: SIL Open Font License (siehe OFL-bebas-neue.txt).
+Symbole in public/ui/ic/: ebenfalls aus dem Warm Wood Casual UI Kit (gleiche Nutzungsregeln).

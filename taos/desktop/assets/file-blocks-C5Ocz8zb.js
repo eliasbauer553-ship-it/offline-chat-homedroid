@@ -1,0 +1,3 @@
+var e=/^###\s*FILE:\s*(.+?)\s*$/,t=/^```/;function n(e){return e.length>0&&e!==`.`&&e!==`..`&&!e.includes(`/`)&&!e.includes(`\\`)&&!e.includes(`..`)}function r(r){let i=r.split(`
+`),a=[],o=0;for(;o<i.length;){let r=e.exec(i[o]??``);if(r){let e=r[1].trim(),s=o+1;for(;s<i.length&&!t.test(i[s]??``);)s++;if(s<i.length){let r=[],c=s+1;for(;c<i.length&&!t.test(i[c]??``);)r.push(i[c]),c++;c<i.length&&n(e)&&a.push({path:e,content:r.join(`
+`)}),o=c+1;continue}}o++}return a}export{r as t};

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "taos",
+    "name": "taOS Desktop",
+    "short": "TD",
+    "icon": "/apps/taos/icon.svg",
+    "color": "#5b6ee1",
+    "url": "/taos/",
+    "desc": "Desktop mit Dateien, Notizen, Todo, Kalender, Kontakten, Rechner, Timer, Zeichenbrett, Karteikarten und 13 Spielen – läuft komplett offline",
+    "storage": []
+  },
+  {
+    "id": "komuboard",
+    "name": "Komuboard",
+    "short": "KB",
+    "icon": "/apps/komuboard/icon.svg",
+    "color": "#635bff",
+    "url": "/apps/komuboard/",
+    "desc": "Gemeinsames Whiteboard in Echtzeit: Stift, Haftnotizen, Formen, Verbinder, Sticker, Bilder, Export",
+    "storage": ["komu."]
+  }
+]

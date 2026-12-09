@@ -1,0 +1,1 @@
+export{t as createProfile}from"./BrowserApp-BNYQM7oL.js";

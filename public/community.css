@@ -1,0 +1,54 @@
+/* Phase 3: Community, Kanaltypen, Forum, Medien, Stage, Termine */
+.cm-cat{display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;padding-right:8px}
+.cm-cat .cm-cname{flex:1}.cm-cat button{background:none;border:0;color:var(--muted);padding:2px;border-radius:4px;cursor:pointer;display:grid;place-items:center}
+.cm-cat button:hover{color:var(--text);background:var(--hover)}.cm-cat .cm-chev{transition:transform .15s}.cm-cat.closed .cm-chev{transform:rotate(-90deg)}
+.cm-voice-users{margin:0 8px 4px 34px;display:flex;flex-direction:column;gap:2px}.cm-voice-users span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.cm-voice-users i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.cm-bar{display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2);font-size:14px}
+.cm-bar.show{display:flex}.cm-bar .grow{flex:1;min-width:140px}.cm-bar.warn{background:color-mix(in srgb,var(--accent) 18%,var(--panel2))}
+.cm-stage{flex-direction:column;align-items:stretch}.cm-stage-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cm-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--panel);font-size:13px}
+.cm-chip .avatar{width:24px;height:24px;font-size:12px}.cm-chip.hand{outline:1px solid var(--accent)}
+.cm-chip button{margin-left:4px}
+.cm-forum,.cm-media{padding:14px;display:flex;flex-direction:column;gap:12px}
+.cm-fhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cm-fhead input[type=search]{flex:1;min-width:150px}
+.cm-guide{padding:10px 12px;border-radius:8px;background:var(--panel2);color:var(--muted);font-size:13.5px;white-space:pre-wrap}
+.cm-tags{display:flex;gap:6px;flex-wrap:wrap}.cm-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--tc,#5865f2) 24%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--tc,#5865f2) 60%,transparent);cursor:default}
+button.cm-tag{cursor:pointer}button.cm-tag.on{background:var(--tc,#5865f2);color:#fff}
+.cm-post{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--panel2);cursor:pointer;border:1px solid transparent}
+.cm-post:hover{border-color:var(--accent)}.cm-post h3{margin:0;font-size:16px}.cm-post .cm-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:12.5px}
+.cm-badge{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}.cm-badge.ok{color:var(--green)}.cm-badge.hot{color:var(--accent2)}
+.cm-empty{padding:30px 10px;text-align:center;color:var(--muted)}
+.cm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cm-tile{position:relative;border-radius:10px;overflow:hidden;background:var(--panel2);aspect-ratio:1;display:flex;flex-direction:column}
+.cm-tile .cm-th{flex:1;min-height:0;display:grid;place-items:center;cursor:pointer;background:#0003;overflow:hidden}
+.cm-tile img,.cm-tile video{width:100%;height:100%;object-fit:cover;display:block}
+.cm-tile .cm-cap{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 8px;font-size:12px;color:var(--muted)}
+.cm-tile .cm-cap button{font-size:12px}.cm-file{padding:10px;text-align:center;word-break:break-word;font-size:13px}
+.cm-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}.cm-tabs button{padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text);cursor:pointer;font-weight:600;font-size:13.5px}
+.cm-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cm-sec{display:flex;flex-direction:column;gap:10px}.cm-sec label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13.5px}
+.cm-sec label.check{flex-direction:row}.cm-sec textarea{min-height:90px}
+.cm-banner{height:110px;border-radius:10px;background:var(--panel2) center/cover no-repeat;display:flex;align-items:flex-end;padding:10px}
+.cm-icon{width:56px;height:56px;border-radius:16px;background:var(--panel2) center/cover no-repeat;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.cm-prog{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden}.cm-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#eb459e)}
+.cm-perk{display:flex;gap:8px;align-items:center;color:var(--muted)}.cm-perk.on{color:var(--text)}.cm-perk .ico{color:var(--green)}
+.cm-srv{display:flex;flex-direction:column;border-radius:12px;background:var(--panel2);overflow:hidden}.cm-srv .cm-banner{height:70px;border-radius:0}
+.cm-srv-b{padding:10px 12px;display:flex;flex-direction:column;gap:6px}.cm-srv-t{display:flex;gap:10px;align-items:center}
+.cm-q{padding:10px;border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px}.cm-opt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cm-opt input[type=text]{flex:1;min-width:110px}
+.cm-opt select{min-width:120px}
+.cm-ev{padding:10px 12px;border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.cm-ev h4{margin:0;font-size:15px}.cm-ev .cm-meta{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.cm-rem{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px}.cm-rem label{display:flex;gap:4px;align-items:center;flex-direction:row;font-weight:500}
+.cm-seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}.cm-seg button{background:none;border:0;padding:6px 12px;color:var(--text);cursor:pointer;font-size:13px}.cm-seg button.on{background:var(--accent);color:#fff}
+.cm-welcome h3{margin:0 0 6px}.cm-rules{padding-left:20px;margin:6px 0}.cm-rules li{margin:4px 0}
+.cm-msgpub{opacity:.85}
+.rail-btn.srv.cm-img{background-size:cover;background-position:center;color:transparent}
+@media(max-width:640px){.cm-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+
+.composer.cm-off{display:none!important}
+/* Abstände in den Community-Dialogen straffen (überschreibt die großzügigen Modal-Standards) */
+.modal-card .cm-sec{gap:8px}.modal-card .cm-sec label,.modal-card .cm-sec .check{margin:0;padding:0;min-height:0}.modal-card .cm-sec .check{padding:2px 0;gap:8px}
+.modal-card .cm-sec textarea{min-height:70px}.modal-card .cm-sec .detail-card.check{padding:8px 10px;margin:0 0 6px}
+.cm-fhead .primary{padding:8px 12px;font-size:14px}.cm-fhead select{width:auto}
+.mini-h .ico{display:inline-block;vertical-align:-2px}

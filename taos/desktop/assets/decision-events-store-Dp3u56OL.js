@@ -1,0 +1,1 @@
+import{t as e}from"./react-5bZXDTak.js";var t=e((e,t)=>({answeredEpoch:0,lastAnsweredId:null,recordAnswered:n=>e({answeredEpoch:t().answeredEpoch+1,lastAnsweredId:n}),recordNote:n=>e({answeredEpoch:t().answeredEpoch+1,lastAnsweredId:n})}));export{t};

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office-Demo</title>
+<style>:root{color-scheme:dark light}body{margin:0;font:15px system-ui;background:#1e1f22;color:#eee;display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#2b2d31}input,button,textarea{font:inherit}input{flex:1;padding:6px 8px;border-radius:6px;border:1px solid #444;background:#111;color:inherit}
+button{padding:6px 12px;border-radius:6px;border:0;background:#5865f2;color:#fff;cursor:pointer}textarea{flex:1;margin:12px;padding:12px;border-radius:8px;border:1px solid #444;background:#111;color:inherit;resize:none}#st{font-size:12px;color:#aaa}</style></head>
+<body><header><input id="title" placeholder="Titel"><span id="st">bereit</span><button id="share">Teilen</button><button id="exp">Als Datei senden</button></header>
+<textarea id="t" placeholder="Hier schreiben …"></textarea>
+<script>
+// Minimales Beispiel für die App-Schnittstelle (window.parent.OCAPP) – Vorlage für die Office-Suite.
+const A = window.parent.OCAPP, $ = s => document.querySelector(s);
+let doc = null, version = 0, dirty = false, timer = null;
+const st = t => $('#st').textContent = t;
+async function open(id) { const d = await A.docs.get(id); doc = d.meta; version = d.meta.version; $('#t').value = d.content; $('#title').value = d.meta.title; A.mp.setLevel(id); st('Version ' + version); }
+async function save() {
+  if (!doc) doc = await A.docs.create({ type: 'doc', title: $('#title').value || 'Ohne Titel', content: $('#t').value }), version = doc.version, A.mp.setLevel(doc.id);
+  else try { const r = await A.docs.save(doc.id, { content: $('#t').value, title: $('#title').value, baseVersion: version }); version = r.meta.version; }
+  catch (e) { if (e.status === 409) { st('Konflikt – neuere Version geladen'); $('#t').value = e.data.content; version = e.data.meta.version; } else st(e.message); return; }
+  dirty = false; st('gespeichert (v' + version + ')');
+}
+$('#t').oninput = $('#title').oninput = () => { dirty = true; st('…'); clearTimeout(timer); timer = setTimeout(save, 1200); };
+A.docs.onChange(async m => { if (doc && m.id === doc.id && m.version > version && !dirty) { const d = await A.docs.get(doc.id); $('#t').value = d.content; version = d.meta.version; st('von ' + m.by + ' aktualisiert (v' + version + ')'); } });
+$('#share').onclick = async () => { if (dirty || !doc) await save(); await A.docs.share(doc.id, A.activeRoom); A.toast('Im Kanal geteilt.'); };
+$('#exp').onclick = async () => { await A.uploadFile(new Blob([$('#t').value], { type: 'text/plain' }), ($('#title').value || 'Dokument') + '.txt'); A.toast('Datei gesendet.'); };
+const q = new URLSearchParams(location.search); if (q.get('doc')) open(q.get('doc')).catch(e => st(e.message));
+</script></body></html>
