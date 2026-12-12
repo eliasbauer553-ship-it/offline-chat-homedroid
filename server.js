@@ -20,6 +20,9 @@ const { createSocial } = require('./src/social/social');
 const { createMessageFeatures } = require('./src/beta/message-features');
 const { createModeration } = require('./src/moderation/moderation');
 const { createGames } = require('./src/games/ocgame');
+const { createAi, BOT_ID } = require('./src/ai/chat');
+const aiConfig = require('./src/ai/config-service');
+const homedroid = require('./src/ai/homedroid-client');
 const APP_VERSION = '8.5.0';
 
 const ROOT = __dirname;
@@ -47,9 +50,13 @@ fs.mkdirSync(PROFILE_UPLOADS, { recursive: true });
 let db = loadDb();
 function normalizeDb(){
 db.reads=db.reads||{};db.notes=db.notes||{};db.scheduled=db.scheduled||[];db.audit=db.audit||[];db.prefs=db.prefs||{};db.boards=db.boards||{};db.events=db.events||[];db.wb=db.wb||{};db.office=db.office||{nodes:{},links:[]};db.invites=db.invites||[];db.settings=db.settings||{registration:'open'};
+// Der lokale Bot ist ein Systemkonto: keine Anmeldung, kein Passwort und niemals löschbar.
+if(!db.users.some(u=>u.id===BOT_ID))db.users.push({id:BOT_ID,username:'local-ai',displayName:'Lokale KI',role:'bot',createdAt:Date.now(),color:'#5d8aa8',system:true});
 db.servers=db.servers||[];
-if(!db.servers.length)db.servers.push({id:'main',name:'Allgemein',color:'#5865f2',ownerId:(db.users.find(u=>u.role==='admin')||db.users[0]||{}).id||null,public:true,roles:defaultRoles(),members:{},invites:[]});
-{const mn=db.servers.find(x=>x.id==='main');if(mn)for(const u of db.users)if(!mn.members[u.id])mn.members[u.id]={roles:u.role==='moderator'?['mod']:[]}}
+db.settings.ai=db.settings.ai||{};
+const firstHuman=()=>db.users.find(u=>u.id!==BOT_ID);
+if(!db.servers.length)db.servers.push({id:'main',name:'Allgemein',color:'#5865f2',ownerId:(db.users.find(u=>u.id!==BOT_ID&&u.role==='admin')||firstHuman()||{}).id||null,public:true,roles:defaultRoles(),members:{},invites:[]});
+{const mn=db.servers.find(x=>x.id==='main');if(mn){if(mn.ownerId===BOT_ID)mn.ownerId=firstHuman()?.id||null;for(const u of db.users)if(u.id!==BOT_ID&&!mn.members[u.id])mn.members[u.id]={roles:u.role==='moderator'?['mod']:[]};if(mn.members?.[BOT_ID])delete mn.members[BOT_ID]}}
 for(const r of db.rooms)if(!r.dm&&!r.serverId)r.serverId='main';
 }
 normalizeDb();
@@ -261,6 +268,11 @@ function safeFileName(n) { return path.basename(String(n||'Datei')).replace(/[^A
 
 const games = require('./games')({ PUBLIC, DATA, currentUser });
 const office = require('./office')({ PUBLIC, DATA, currentUser, getDb: () => db, saveDb, canAccess, can, broadcast, rateOk, pushToUser });
+const ai = createAi({ getDb:()=>db, saveDb, canAccess, rateOk, broadcast, office,
+  configFn:()=>{const c=aiConfig.runtime(db.settings.ai,process.env);return {...c,validBase:true,channels:new Set(c.channels||[])};},
+  completeFn:(messages,{signal}={})=>homedroid.request(aiConfig.runtime(db.settings.ai,process.env),messages,{signal}),
+  postBot:(roomId,text)=>{const bot=db.users.find(u=>u.id===BOT_ID),rm=db.rooms.find(r=>r.id===roomId);if(!bot||!rm)return;const m={id:crypto.randomUUID(),roomId,userId:BOT_ID,text:String(text).slice(0,8000),createdAt:Date.now(),parentId:null,reactions:{}};db.messages.push(m);comm.trimMessages();saveDb();broadcast({type:'message',message:{...m,author:publicUser(bot)}},roomId);bus.emit('message.created',{message:m});afterForumReply(m,rm,bot);sendPushToRoom(m,bot).catch(()=>{});},
+  typing:(roomId,on)=>broadcast({type:'typing',roomId,userId:BOT_ID,on:!!on},roomId) });
 const sec=require('./security')({currentUser:req=>currentUser(req),getToken:req=>cookie(req,'offlinechat'),sessions,saveSessions,getDb:()=>db,hashPassword,saveDb:()=>saveDb(),log:(t,u)=>audit.append({actorId:u.id,actorName:u.displayName,action:'account',targetType:'user',targetId:u.id,text:t})});
 const komu=require('./komuboard')({DATA,currentUser,userById:id=>db.users.find(x=>x.id===id),canAccess:(u,r)=>canAccess(u,r),announce:(r,t,n)=>postSystem(r,t,n),isAdmin:u=>u.role==='admin',getWb:r=>db.wb[r]||[],getWbBoard:r=>(db.wbMigrated||{})[r],setWbBoard:(r,b)=>{db.wbMigrated=db.wbMigrated||{};db.wbMigrated[r]=b;saveDb()}});
 const backupMod=require('./backup.js');
@@ -388,10 +400,10 @@ document.getElementById('chk-re').onclick=function(e){e.preventDefault();chk()};
         if (!validName(username)) return send(res,400,{error:'Benutzername: 3–24 Zeichen, Buchstaben, Zahlen, _ oder -.'});
         if (password.length<10 || password.length>128) return send(res,400,{error:'Passwort muss mindestens 10 Zeichen haben.'});
         if (db.users.some(u=>u.username===username)) return send(res,409,{error:'Dieser Benutzername ist bereits vergeben.'});
-        if (db.users.length>=MAX_USERS) return send(res,403,{error:'Die lokale Benutzergrenze ist erreicht.'});
-        if(db.users.length>0){const mode=db.settings.registration;if(mode==='closed')return send(res,403,{error:'Die Registrierung ist geschlossen.'});if(mode==='invite'){const inv=db.invites.find(i=>i.code===String(b.invite||'').trim().toUpperCase());if(!inv||(inv.expires&&inv.expires<Date.now())||(inv.max&&inv.uses>=inv.max))return send(res,403,{error:'Einladungscode ungültig oder abgelaufen.'});inv.uses++}}
+        if (db.users.filter(x=>x.id!==BOT_ID).length>=MAX_USERS) return send(res,403,{error:'Die lokale Benutzergrenze ist erreicht.'});
+        if(db.users.some(x=>x.id!==BOT_ID)){const mode=db.settings.registration;if(mode==='closed')return send(res,403,{error:'Die Registrierung ist geschlossen.'});if(mode==='invite'){const inv=db.invites.find(i=>i.code===String(b.invite||'').trim().toUpperCase());if(!inv||(inv.expires&&inv.expires<Date.now())||(inv.max&&inv.uses>=inv.max))return send(res,403,{error:'Einladungscode ungültig oder abgelaufen.'});inv.uses++}}
         const p=hashPassword(password);
-        const u={id:crypto.randomUUID(),username,displayName:displayName||username,bio:'',color:'#6478d0',role:db.users.length===0?'admin':'member',salt:p.salt,passwordHash:p.hash,createdAt:Date.now()};
+        const u={id:crypto.randomUUID(),username,displayName:displayName||username,bio:'',color:'#6478d0',role:db.users.some(x=>x.id!==BOT_ID)?'member':'admin',salt:p.salt,passwordHash:p.hash,createdAt:Date.now()};
         db.users.push(u);{const mn=db.servers.find(x=>x.id==='main');if(mn){if(!mn.ownerId)mn.ownerId=u.id;mn.members[u.id]={roles:[],joinedAt:Date.now()}}} saveDb(); bus.emit('member.joined',{serverId:'main',userId:u.id}); createSession(u,res,req); return;
       } catch { return send(res,400,{error:'Ungültige Anfrage.'}); }
     }); return;
@@ -402,7 +414,7 @@ document.getElementById('chk-re').onclick=function(e){e.preventDefault();chk()};
     req.on('end',()=>{
       try {
         const b=JSON.parse(body), name=String(b.username||'').trim().toLowerCase(), pass=String(b.password||'');
-        const u=db.users.find(x=>x.username===name);
+        const u=db.users.find(x=>x.username===name&&x.id!==BOT_ID);
         const candidate=u ? crypto.scryptSync(pass,u.salt,64).toString('hex') : '';
         if (!u || !crypto.timingSafeEqual(Buffer.from(candidate),Buffer.from(u.passwordHash))) return send(res,401,{error:'Benutzername oder Passwort falsch.'});
         createSession(u,res,req);
@@ -462,6 +474,15 @@ document.getElementById('chk-re').onclick=function(e){e.preventDefault();chk()};
     db.subscriptions=(db.subscriptions||[]).filter(x=>x.userId!==uid);comm.onUserRemoved(uid);db.users=db.users.filter(u=>u.id!==uid);dropSessions(uid);for(const w of sockets)if(w.userId===uid)try{w.close()}catch{};saveDb();broadcast({type:'users',users:db.users.map(publicUser)});broadcastServers();res.setHeader('Set-Cookie','offlinechat=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');return send(res,200,{ok:true});
   });
   if (req.method==='GET' && url.pathname==='/api/me') return send(res,200,{user:publicUser(user),users:db.users.map(publicUser),rooms:roomsFor(user.id)});
+  if (url.pathname==='/api/admin/ai') {
+    if(user.role!=='admin') return send(res,403,{error:'Nur Administratoren dürfen die lokale KI konfigurieren.'});
+    if(req.method==='GET') return send(res,200,{ai:aiConfig.publicSettings(db.settings.ai)});
+    if(req.method==='POST') return readJson(req,res,b=>{try { db.settings.ai=aiConfig.update(db.settings.ai,b,process.env); saveDb(); return send(res,200,{ai:aiConfig.publicSettings(db.settings.ai)}); } catch(e) { return send(res,400,{error:e.message||'Ungültige KI-Einstellungen.'}); }});
+  }
+  if (req.method==='POST' && url.pathname==='/api/admin/ai/test') {
+    if(user.role!=='admin') return send(res,403,{error:'Nur Administratoren dürfen die lokale KI konfigurieren.'});
+    return readJson(req,res,async b=>{try { const settings=aiConfig.runtime(aiConfig.update(db.settings.ai,b,process.env),process.env); await homedroid.test(settings); return send(res,200,{ok:true,message:'HomeDroid Local AI ist erreichbar.'}); } catch(e) { return send(res,503,{error:e.message||'HomeDroid Local AI ist nicht erreichbar.'}); }});
+  }
   if (req.method==='GET' && url.pathname==='/api/profile-note') {
     const target=String(url.searchParams.get('user')||''),exists=db.users.some(u=>u.id===target);if(!exists)return send(res,404,{error:'Profil nicht gefunden.'});
     const row=(db.tables?.user_settings||[]).find(x=>x.userId===user.id);return send(res,200,{note:String(row?.profileNotes?.[target]||'')});
@@ -575,7 +596,7 @@ document.getElementById('chk-re').onclick=function(e){e.preventDefault();chk()};
             if(!r){{const lim=comm.roleLimit(SV.id);if(SV.roles.length>=lim)return send(res,400,{error:'Maximal '+lim+' Rollen'+(lim<25?' (mehr mit Server-Boost).':'.')})};r={id:crypto.randomUUID().slice(0,8),name,color:'#99aab5',perms:[],position:0};SV.roles.push(r)}
             r.name=name;if(okc(x.color))r.color=x.color;r.perms=perms;PE.normalizePositions(SV);log((x.id?'Rolle geändert: ':'Rolle erstellt: ')+name,meta(r));bus.emit(x.id?'role.updated':'role.created',{serverId:SV.id,roleId:r.id,by:user.id})}
           saveDb();broadcastServers();return send(res,200,{})}
-        if(p==='/api/servers/member'){const tid=String(b.userId||'');if(!db.users.some(x=>x.id===tid))return send(res,404,{error:'Nutzer nicht gefunden.'});
+        if(p==='/api/servers/member'){const tid=String(b.userId||'');if(tid===BOT_ID)return send(res,400,{error:'Das lokale KI-Konto kann nicht verändert werden.'});if(!db.users.some(x=>x.id===tid))return send(res,404,{error:'Nutzer nicht gefunden.'});
           if(b.action==='add'){if(!can(user.id,SV.id,'CREATE_INVITE'))return no();if(!SV.members[tid]){SV.members[tid]={roles:[]};bus.emit('member.joined',{serverId:SV.id,userId:tid,by:user.id})}}
           else{const m=SV.members[tid];if(!m)return send(res,404,{error:'Kein Mitglied.'});if(tid===SV.ownerId)return no();const tn=db.users.find(x=>x.id===tid).username;
             if(b.action==='kick'){if(!can(user.id,SV.id,'KICK_MEMBERS'))return no();if(!PE.outranksMember(user.id,SV,tid))return send(res,403,{error:'Dieses Mitglied steht in der Rangfolge nicht unter dir.'});delete SV.members[tid];log('Mitglied entfernt: @'+tn,{serverId:SV.id,action:'member.kick',targetType:'user',targetId:tid});bus.emit('member.left',{serverId:SV.id,userId:tid,by:user.id,kicked:true})}
@@ -587,12 +608,12 @@ document.getElementById('chk-re').onclick=function(e){e.preventDefault();chk()};
       if(p==='/api/status'){user.status=['online','away','dnd'].includes(b.status)?b.status:'online';user.statusText=String(b.statusText||'').slice(0,80);user.statusExpiresAt=Math.max(0,Number(b.expiresAt)||0);saveDb();broadcast({type:'users',users:db.users.map(publicUser)});return send(res,200,{})}
       if(!adm)return no();
       const t=db.users.find(x=>x.id===b.userId);
-      if(p==='/api/users/mute'){if(!t||t.role==='admin')return send(res,400,{error:'Nicht möglich.'});t.muted=!!b.muted;log((t.muted?'Stummgeschaltet: ':'Stumm aufgehoben: ')+t.username);saveDb();broadcast({type:'users',users:db.users.map(publicUser)});return send(res,200,{})}
+      if(p==='/api/users/mute'){if(!t||t.role==='admin'||t.id===BOT_ID)return send(res,400,{error:'Nicht möglich.'});t.muted=!!b.muted;log((t.muted?'Stummgeschaltet: ':'Stumm aufgehoben: ')+t.username);saveDb();broadcast({type:'users',users:db.users.map(publicUser)});return send(res,200,{})}
       if(p==='/api/admin/settings'){if(['open','invite','closed'].includes(b.registration))db.settings.registration=b.registration;log('Registrierung: '+db.settings.registration);saveDb();return send(res,200,{})}
       if(p==='/api/admin/invite'){db.invites.push({code:crypto.randomBytes(4).toString('hex').toUpperCase(),uses:0,max:Math.max(0,Math.min(100,parseInt(b.max)||1)),expires:b.days?Date.now()+Math.min(90,parseInt(b.days)||7)*864e5:0});log('Einladungscode erstellt');saveDb();return send(res,200,{})}
       if(p==='/api/admin/invite/delete'){db.invites=db.invites.filter(i=>i.code!==b.code);saveDb();return send(res,200,{})}
-      if(p==='/api/users/reset'){const pw=String(b.password||'');if(!t||t.id===user.id||pw.length<10||pw.length>200)return send(res,400,{error:'Ungültig (Passwort mind. 10 Zeichen).'});const h=hashPassword(pw);t.salt=h.salt;t.passwordHash=h.hash;dropSessions(t.id);log('Passwort zurückgesetzt: '+t.username);saveDb();return send(res,200,{})}
-      if(p==='/api/users/remove'){if(!t||t.role==='admin'||t.id===user.id)return send(res,400,{error:'Nicht möglich.'});db.users=db.users.filter(x=>x!==t);for(const sv of [...db.servers]){delete sv.members[t.id];if(sv.ownerId===t.id){if(sv.id==='main')sv.ownerId=user.id;else dropServer(sv.id)}}db.rooms.filter(r=>r.dm?.includes(t.id)).forEach(r=>dropRoom(r.id));comm.onUserRemoved(t.id);db.subscriptions=(db.subscriptions||[]).filter(x=>x.userId!==t.id);delete db.reads[t.id];dropSessions(t.id);for(const w of sockets)if(w.userId===t.id)try{w.close()}catch{};log('Mitglied entfernt: '+t.username);saveDb();broadcast({type:'users',users:db.users.map(publicUser)});broadcastRooms();return send(res,200,{})}
+      if(p==='/api/users/reset'){const pw=String(b.password||'');if(!t||t.id===BOT_ID||t.id===user.id||pw.length<10||pw.length>200)return send(res,400,{error:'Ungültig (Passwort mind. 10 Zeichen).'});const h=hashPassword(pw);t.salt=h.salt;t.passwordHash=h.hash;dropSessions(t.id);log('Passwort zurückgesetzt: '+t.username);saveDb();return send(res,200,{})}
+      if(p==='/api/users/remove'){if(!t||t.id===BOT_ID||t.role==='admin'||t.id===user.id)return send(res,400,{error:'Nicht möglich.'});db.users=db.users.filter(x=>x!==t);for(const sv of [...db.servers]){delete sv.members[t.id];if(sv.ownerId===t.id){if(sv.id==='main')sv.ownerId=user.id;else dropServer(sv.id)}}db.rooms.filter(r=>r.dm?.includes(t.id)).forEach(r=>dropRoom(r.id));comm.onUserRemoved(t.id);db.subscriptions=(db.subscriptions||[]).filter(x=>x.userId!==t.id);delete db.reads[t.id];dropSessions(t.id);for(const w of sockets)if(w.userId===t.id)try{w.close()}catch{};log('Mitglied entfernt: '+t.username);saveDb();broadcast({type:'users',users:db.users.map(publicUser)});broadcastRooms();return send(res,200,{})}
     });
   }
   if (req.method==='POST' && url.pathname==='/api/rooms') {
@@ -755,7 +776,7 @@ httpServer.on('upgrade',onUpgrade);if(httpsServer)httpsServer.on('upgrade',onUpg
 wss.on('connection',(ws,req,sess)=>{
   ws.userId=sess.userId;ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.rooms=new Set(vis(ws.userId).map(r=>r.id));sockets.add(ws);ws.since=Date.now();ws.on('close',()=>{const x=db.users.find(y=>y.id===ws.userId);if(x){x.onlineMs=(x.onlineMs||0)+Date.now()-ws.since;x.lastSeen=Date.now();saveDb()}});
   const u=db.users.find(x=>x.id===ws.userId);
-  {const vr=roomsFor(ws.userId),ok=new Set(vr.map(r=>r.id));ws.send(JSON.stringify({type:'init',user:publicUser(u),rooms:vr,users:db.users.map(publicUser),messages:db.messages.filter(m=>ok.has(m.roomId)&&!social.isBlocked(ws.userId,m.userId)).slice(-500),files:db.files.filter(f=>ok.has(f.roomId)).slice(-100),polls:db.polls.filter(p=>ok.has(p.roomId)).map(p=>messageFeatures.pollView(p,ws.userId)),drafts:messageFeatures.draftsFor(ws.userId),threads:db.tables.message_threads.filter(t=>ok.has(t.roomId)),reads:db.reads[ws.userId]||{},notes:Object.fromEntries(Object.entries(db.notes).filter(([k])=>ok.has(k))),scheduled:db.scheduled.filter(x=>x.userId===ws.userId),prefs:db.prefs[ws.userId]||{},servers:serversFor(ws.userId),boards:Object.fromEntries(Object.entries(db.boards).filter(([k])=>ok.has(k))),events:db.events.filter(e=>ok.has(e.roomId)).map(comm.eventView),social:social.view(ws.userId),...routes.initExtras(ws.userId)}))}
+  {const vr=roomsFor(ws.userId),ok=new Set(vr.map(r=>r.id));ws.send(JSON.stringify({type:'init',user:publicUser(u),rooms:vr,users:db.users.map(publicUser),messages:db.messages.filter(m=>ok.has(m.roomId)&&!social.isBlocked(ws.userId,m.userId)).slice(-500),files:db.files.filter(f=>ok.has(f.roomId)).slice(-100),polls:db.polls.filter(p=>ok.has(p.roomId)).map(p=>messageFeatures.pollView(p,ws.userId)),drafts:messageFeatures.draftsFor(ws.userId),threads:db.tables.message_threads.filter(t=>ok.has(t.roomId)),reads:db.reads[ws.userId]||{},notes:Object.fromEntries(Object.entries(db.notes).filter(([k])=>ok.has(k))),scheduled:db.scheduled.filter(x=>x.userId===ws.userId),prefs:db.prefs[ws.userId]||{},servers:serversFor(ws.userId),boards:Object.fromEntries(Object.entries(db.boards).filter(([k])=>ok.has(k))),events:db.events.filter(e=>ok.has(e.roomId)).map(comm.eventView),social:social.view(ws.userId),ai:ai.status(),...routes.initExtras(ws.userId)}))}
   broadcast({type:'presence',online:memberCount(),onlineIds:[...new Set([...sockets].filter(s=>s.readyState===1).map(s=>s.userId))],users:db.users.map(publicUser)});
   for(const g of gamePlay.keys())try{ws.send(JSON.stringify({type:'gamePresence',game:g,players:gpList(g)}))}catch{}
   for(const [rid,m] of calls)if(canAccess(ws.userId,rid))try{ws.send(JSON.stringify({type:'callState',roomId:rid,users:[...m.keys()]}))}catch{}
@@ -767,6 +788,8 @@ wss.on('connection',(ws,req,sess)=>{
     const me=db.users.find(x=>x.id===ws.userId); if(!me)return;
     if(tasks.wsHandle(ws,me,b))return;
     if(routes.wsHandle(ws,me,b))return;
+    if(b.type==='aiConfirm'){const out=ai.confirm(me,b.id);if(out.error){ws.send(JSON.stringify({type:'notice',text:out.error}));return}broadcast({type:'aiActionDone',id:String(b.id),roomId:out.roomId,result:out.result},out.roomId);return}
+    if(b.type==='aiCancel'){const out=ai.cancel(me,b.id);ws.send(JSON.stringify(out.error?{type:'notice',text:out.error}:{type:'aiActionCancelled',id:String(b.id)}));return}
     if(b.type==='message'){
       // 7.6/7.7: Doppelt gesendete Nachrichten (Wiederholung nach Verbindungsabbruch) werden über die Kennung 'cid' erkannt
       const cid=typeof b.cid==='string'&&/^[A-Za-z0-9_-]{8,40}$/.test(b.cid)?b.cid:null;
@@ -781,6 +804,8 @@ wss.on('connection',(ws,req,sess)=>{
       const m={id:crypto.randomUUID(),roomId:b.roomId,userId:me.id,text,createdAt:Date.now(),parentId:parent?parent.id:null,replyTo:db.messages.find(x=>x.id===b.replyTo&&x.roomId===b.roomId)?.id||null,reactions:{},...(cid?{cid}:{})};
       db.messages.push(m);const thread=messageFeatures.touchThread(m);comm.trimMessages();
       saveDb();broadcast({type:'message',message:{...m,author:publicUser(me)}},m.roomId);sendPushToRoom(m,me);bus.emit('message.created',{message:m});afterForumReply(m,rm,me);
+      // Fire-and-forget: ein Ausfall der lokalen KI berührt die normale Nachricht nie.
+      ai.ask(me,m.roomId,text);
       if(thread)broadcast({type:'thread',thread},m.roomId);
     } else if(b.type==='deleteMessage'){
       const target=db.messages.find(x=>x.id===b.messageId);

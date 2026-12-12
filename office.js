@@ -412,5 +412,29 @@ module.exports = function createOffice({ PUBLIC, DATA, currentUser, getDb, saveD
     if (url.pathname === '/api/office' || url.pathname.startsWith('/api/office/')) { api(req, res, url); return true; }
     return false;
   }
-  return { handle, search, dropRoom, makeSheet, makeDoc, makeSlides };
+  // Ausschließlich für die lokale KI: keine Dateipfade oder generische Operationen
+  // werden nach außen gereicht. Jede Operation geht erneut durch nodeFor/canAccess.
+  function aiDescribe(name, a) {
+    const labels = { office_create: 'Office-Datei erstellen', office_update_doc: 'Dokument ändern', office_update_sheet: 'Tabelle ändern', office_update_slides: 'Präsentation ändern', office_to_board: 'Tabellenzeilen ins Aufgabenboard übertragen', office_to_calendar: 'Tabellenzeilen in den Kalender übertragen', office_share: 'Office-Datei im Chat teilen' };
+    return (labels[name] || 'Office-Aktion') + (a.title ? ': „' + clip(a.title, 80) + '“' : a.id ? ' für die ausgewählte Datei' : '');
+  }
+  function aiRun(user, name, a) {
+    if (!user || !canAccess(user.id, a.roomId)) throw Error('Kein Zugriff auf diesen Raum.');
+    if (['office_create','office_update_doc','office_update_sheet','office_update_slides','office_to_board','office_to_calendar','office_share'].includes(name) && user.muted) throw Error('Du bist stummgeschaltet.');
+    const list = () => Object.values(dbo().nodes).filter(n => !n.trashed && canAccess(user.id, n.roomId)).sort((x,y) => y.updated-x.updated).slice(0,100).map(meta);
+    if (name === 'office_list') return { list: list() };
+    if (name === 'office_read') { const x=nodeFor(user,a.id,false); if(x.err) throw Error(x.err[1]); const d=readJson(fileOf(x.n.id)); const text=extractText(x.n.kind,d).slice(0, Math.min(Number(a.limit)||6000,12000)); return { file:meta(x.n), text }; }
+    if (name === 'office_create') { if(Object.values(dbo().nodes).filter(x=>x.roomId===a.roomId&&!x.trashed).length>=MAX_NODES_PER_ROOM) throw Error('Zu viele Office-Dateien in diesem Raum.'); const data=a.kind==='sheet'?makeSheet(a.rows||[[]],a.title):a.kind==='doc'?makeDoc(String(a.text||'').split(/\n/),a.title):makeSlides(a.title); const n=createNode(user,a.roomId,a.kind,a.title,data); return { node:meta(n) }; }
+    if (name === 'office_from_note') { const note=getDb().notes[a.roomId]; if(!note?.text) throw Error('Keine Notiz in diesem Raum.'); const n=createNode(user,a.roomId,'doc',a.title||'Notizen',makeDoc(String(note.text).split(/\n/),a.title)); addLink('office:'+n.id,'note:'+a.roomId,'note'); saveDb(); return { node:meta(n) }; }
+    if (name === 'office_from_board') { const n=createNode(user,a.roomId,'sheet',a.title||'Aufgaben',makeSheet(boardToRows(a.roomId),a.title)); addLink('office:'+n.id,'board:'+a.roomId,'board'); saveDb(); return { node:meta(n) }; }
+    const x=nodeFor(user,a.id,true); if(x.err) throw Error(x.err[1]); const n=x.n; if(n.roomId!==a.roomId || n.trashed) throw Error('Office-Datei nicht verfügbar.'); const d=readJson(fileOf(n.id));
+    if (name === 'office_update_doc') { if(n.kind!=='doc') throw Error('Dies ist kein Dokument.'); const before=String(d.body?.dataStream||''); const text=clip(a.text,12000); if(a.mode==='replace'&&a.find){const find=clip(a.find,2000); if(!before.includes(find)) throw Error('Der zu ersetzende Text wurde nicht gefunden.'); d.body.dataStream=before.replace(find,text);}else d.body.dataStream=before.replace(/\n?$/, '\r')+text+'\r\n'; saveNode(user,n,d); return { node:meta(n) }; }
+    if (name === 'office_update_sheet') { if(n.kind!=='sheet') throw Error('Dies ist keine Tabelle.'); const sh=sheetSheets(d)[0]; let start=Math.max(0,Number(a.startRow)||0), col=Math.max(0,Number(a.startCol)||0); if(a.range){const m=/^([A-Z]{1,3})([1-9]\d*)/i.exec(a.range); const letter=m[1].toUpperCase(); col=0; for(const ch of letter)col=col*26+(ch.charCodeAt(0)-64); col--; start=Number(m[2])-1;} for(let i=0;i<a.rows.length;i++){sh.cellData[start+i]=sh.cellData[start+i]||{};a.rows[i].forEach((v,j)=>{sh.cellData[start+i][col+j]={v};});} saveNode(user,n,d); return { node:meta(n), rows:a.rows.length, range:a.range||null }; }
+    if (name === 'office_update_slides') { if(n.kind!=='slide') throw Error('Dies ist keine Präsentation.'); for(const s of a.slides){d.slides.push({id:uid(),bg:'#ffffff',notes:s.notes||'',objs:[{id:uid(),t:'text',x:90,y:90,w:1100,h:90,text:s.title||'Folie',fs:44,bold:1,color:'#1f2430',align:'left'},{id:uid(),t:'text',x:110,y:210,w:1000,h:360,text:(s.bullets||[]).map(x=>'• '+x).join('\n'),fs:28,color:'#313949',align:'left'}]});} saveNode(user,n,d); return { node:meta(n), slides:a.slides.length }; }
+    if (name === 'office_to_board') { if(n.kind!=='sheet') throw Error('Nur Tabellen können übertragen werden.'); return sheetToBoard(user,n,d,a); }
+    if (name === 'office_to_calendar') { if(n.kind!=='sheet') throw Error('Nur Tabellen können übertragen werden.'); return sheetToEvents(user,n,d,a); }
+    if (name === 'office_share') { const msg={id:uid(),roomId:a.roomId,userId:user.id,text:'[[office:'+n.id+']]',createdAt:Date.now(),parentId:null,reactions:{}}; getDb().messages.push(msg); saveDb(); broadcast({type:'message',message:{...msg,author:{id:user.id,displayName:user.displayName}}},a.roomId); return { node:meta(n) }; }
+    throw Error('Nicht erlaubtes Office-Werkzeug.');
+  }
+  return { handle, search, dropRoom, makeSheet, makeDoc, makeSlides, aiRun, aiDescribe };
 };

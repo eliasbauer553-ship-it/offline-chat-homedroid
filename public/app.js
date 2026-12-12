@@ -169,7 +169,7 @@ function renderMessage(m,compact){const u=users.find(x=>x.id===m.userId)||{displ
 const _h=handleEvent;handleEvent=function(d){_h(d);
  if(d.type==='presence'){onlineIds=d.onlineIds||[];renderMembers()}
  if(d.type==='message'&&d.message.userId!==me.id){delete typers[d.message.userId];if(d.message.roomId!==activeRoom){unread[d.message.roomId]=(unread[d.message.roomId]||0)+1;renderRooms()}else renderTyping()}
- if(d.type==='typing'&&d.userId!==me.id&&d.roomId===activeRoom){typers[d.userId]=Date.now()+4000;renderTyping();setTimeout(renderTyping,4100)}
+ if(d.type==='typing'&&d.userId!==me.id&&d.roomId===activeRoom){if(d.on===false)delete typers[d.userId];else typers[d.userId]=Date.now()+4000;renderTyping();setTimeout(renderTyping,4100)}
  if(d.type==='file'&&d.file.roomId===activeRoom)document.querySelector('#toast').classList.remove('show')};
 async function uploadFile(f){if(!f)return;if(f.size>25*1024*1024){toast('Maximal 25 MB pro Datei.');return}toast('Lade hoch: '+f.name);try{const r=await fetch(`/api/upload?room=${encodeURIComponent(activeRoom)}&name=${encodeURIComponent(f.name||'Bild.png')}&parent=${encodeURIComponent(currentThread||'')}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f}),d=await r.json();if(!r.ok)throw Error(d.error);if(!files.some(x=>x.id===d.file.id))files.push(d.file);toast('Datei geteilt.')}catch(err){toast(err.message)}}
 $('#file-input').onchange=e=>{uploadFile(e.target.files[0]);e.target.value=''};
@@ -666,6 +666,13 @@ handleEvent=function(d){
 const _SR=selectRoom;
 selectRoom=function(id){_SR(id);if($('#detail-title').textContent==='Notizen (gemeinsam)'&&$('#detail-sidebar').classList.contains('open'))openNotes()};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open-room'&&rooms.some(r=>r.id===e.data.roomId))selectRoom(e.data.roomId)});
+
+/* Lokale KI: Aktionen bleiben bis zur ausdrücklichen Freigabe nur ein Entwurf. */
+const _aiEvents=handleEvent;handleEvent=function(d){_aiEvents(d);
+ if((d.type==='init'&&d.ai)||d.type==='aiStatus'){const st=d.ai,el=$('#ai-state');if(el&&st)el.textContent='KI: '+({disabled:'deaktiviert',ready:'bereit',busy:'beschäftigt',unavailable:'nicht erreichbar'}[st.state]||'nicht erreichbar')}
+ if(d.type==='aiProposal'&&d.proposal?.userId===me?.id){const p=d.proposal;openModal('KI-Aktion bestätigen',`<form><p>${esc(p.description)}</p><p class="tiny muted">Die Änderung wird erst nach „Ausführen“ vorgenommen und läuft um ${new Date(p.expires).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} ab.</p><div class="modal-actions"><button type="button" class="secondary" id="ai-cancel">Abbrechen</button><button class="primary">Ausführen</button></div></form>`,async()=>{emit({type:'aiConfirm',id:p.id});toast('KI-Aktion wird ausgeführt.');});$('#ai-cancel').onclick=()=>{emit({type:'aiCancel',id:p.id});closeModal();toast('KI-Aktion abgebrochen.')};}
+ if(d.type==='aiActionDone'){toast('KI-Aktion ausgeführt.');if(d.result?.node?.id)location.hash='office='+encodeURIComponent(d.result.node.id)}
+};
 
 /* ---------- Badge (Zähler am App-Symbol) ---------- */
 const _RR=renderRooms;

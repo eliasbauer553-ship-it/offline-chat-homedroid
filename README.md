@@ -1,5 +1,9 @@
 # Offline Chat 7.8
 
+## Lokale KI mit HomeDroid
+
+Offline Chat kann HomeDroid Local AI (llama.cpp) über die lokale OpenAI-kompatible API nutzen. Die KI bleibt deaktiviert, bis ein Administrator sie konfiguriert. Einrichtung, Portbelegung, Betrieb auf dem Samsung S23, Backups und Sicherheitsgrenzen stehen in [docs/HOMEDROID.md](docs/HOMEDROID.md).
+
 ## Neu in 7.8
 
 - **Aufgaben-Board 2.0** (mehrere Boards, Karten mit Inhalt, Ziehen und Ablegen, „Meine“ Aufgaben, Erinnerungen), **Kalender** (Monat, Woche, Agenda, Wiederholung, Zusagen, fällige Aufgaben) und **Whiteboard-Übernahme ins Komuboard**. Details: `docs/CHANGELOG.md`.
@@ -90,6 +94,22 @@ Das Handy braucht Internet (mobile Daten), damit Apple die Mitteilung zustellt. 
 ---
 
 Lokaler Mehrraum-Chat für einen Samsung-Android-Server (Node.js) und iPads mit Safari. Kein Cloudkonto, keine externen APIs, keine CDN-Ressourcen.
+
+## Lokale KI mit llama.cpp (optional)
+
+Die KI ist standardmäßig ausgeschaltet und benötigt weder Schlüssel noch Cloud-Dienst. Starte llama.cpp auf dem Samsung ausschließlich am Loopback-Interface, damit kein Gerät im WLAN direkt darauf zugreifen kann. Ein quantisiertes GGUF-Instruct-Modell (z. B. Qwen 3B/4B/7B in Q4) ist auf einem S23 meist die sinnvollste Größe.
+
+```sh
+# Beispiel in Termux: Modellpfad und Binary an die eigene Installation anpassen
+./llama-server -m /data/data/com.termux/files/home/models/qwen-instruct-q4.gguf \
+  --host 127.0.0.1 --port 8080
+
+# In einem zweiten Terminal, im Projektordner
+AI_ENABLED=1 AI_BASE_URL=http://127.0.0.1:8080/v1 AI_MODEL=local-model \
+  AI_TIMEOUT_MS=120000 AI_MAX_TOKENS=500 AI_CONTEXT_MESSAGES=16 npm start
+```
+
+Der Chatserver ist die einzige Komponente, die llama.cpp anspricht. Die KI reagiert nur auf `@ki`, `@local-ai` oder `/ai Frage`. Pro Raum arbeitet sie der Reihe nach; Schreibvorschläge für Office, Board und Kalender erscheinen erst als Entwurf und benötigen immer „Ausführen“. `AI_MAX_CONCURRENT` (Standard 2) begrenzt Modellanfragen global. Mit `AI_CHANNELS=raum-id,anderer-raum-id` lässt sie sich optional auf bestimmte Räume begrenzen. Bei Nichterreichbarkeit bleibt Chat und Office uneingeschränkt verfügbar.
 
 ## Enthaltene Funktionen
 
