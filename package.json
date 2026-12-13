@@ -6,7 +6,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "OPENFRONT_AUTOSTART=0 node --test tests/phase2.test.js tests/phase3.test.js tests/social.test.js tests/beta1.test.js tests/release8.test.js tests/appearance8_1.test.js tests/phase8_3.test.js tests/frontwars_integration.test.js tests/ocgame.test.js tests/moderation.test.js tests/animoji.test.js tests/komuboard.test.js tests/security.test.js tests/backup-verify.test.js tests/startcheck.test.js tests/taskboard.test.js tests/taos-smoke.js tests/ai.test.js",
+    "test": "node --test tests/phase2.test.js tests/phase3.test.js tests/social.test.js tests/beta1.test.js tests/release8.test.js tests/appearance8_1.test.js tests/phase8_3.test.js tests/ocgame.test.js tests/moderation.test.js tests/animoji.test.js tests/komuboard.test.js tests/security.test.js tests/backup-verify.test.js tests/startcheck.test.js tests/taskboard.test.js tests/taos-smoke.js tests/ai.test.js",
     "vapid": "web-push generate-vapid-keys"
   },
   "engines": {

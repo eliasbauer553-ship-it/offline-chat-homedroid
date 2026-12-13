@@ -10,20 +10,6 @@
     "storage": []
   },
   {
-    "id": "frontwars",
-    "name": "FrontWars",
-    "short": "FW",
-    "icon": "/games/icons/arcade.svg",
-    "color": "#d85a34",
-    "url": "/games/frontwars/",
-    "lanService": {
-      "port": 9000,
-      "protocol": "http"
-    },
-    "desc": "OpenFrontIO: echte Echtzeit-Strategie für das lokale Netzwerk",
-    "storage": []
-  },
-  {
     "id": "arcade",
     "name": "GH Arcade",
     "short": "AR",

@@ -30,9 +30,6 @@ process.on('unhandledRejection', err => console.error('Unhandled:', err && err.s
   }
   try {
     require('./server.js');
-    const frontwars = require('./frontwars/autostart.js').start();
-    if (frontwars.started) console.log(`FrontWars startet automatisch: ${frontwars.url} (interne Spielports ${frontwars.ports})`);
-    else console.warn(`FrontWars wurde nicht gestartet: ${frontwars.reason}`);
     setTimeout(() => { global.__chatUp = true; }, 3000);
   } catch (err) { showCrash(err); }
 })();
